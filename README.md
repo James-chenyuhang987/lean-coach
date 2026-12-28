@@ -21,6 +21,21 @@ example (a : Nat) : a + 0 = a := by
 
 ![Debug 检查与应用修改](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Debug%E7%A4%BA%E4%BE%8B.png)
 
+## 前四章 Debug
+
+按[《Lean 中的数学》中文版](https://www.leanprover.cn/math-in-lean-zh/)前四章的 16 节组织测试。
+
+| 章节 | 常见问题 |
+| --- | --- |
+| 1 引言 | `#eval` 类型不合、`#check` 找不到名字、把数值当成证明 |
+| 2 基础 | 改写、环和群、指数与对数、整除、上下界、距离 |
+| 3 逻辑 | 全称与存在、否定、合取、等价方向、析取、收敛证明中的误差和下标 |
+| 4 集合和函数 | 集合运算、像与原像、单射与满射、施罗德–伯恩斯坦证明中的分段函数与逆函数 |
+
+例如已有 `ht : x ∈ t`，想证明 `x ∈ s ∪ t`，直接写 `exact ht` 时，Coach 会提示选择并集的分支，并在本机尝试 `right; assumption`。如上一步已执行，面板会提示保留它，继续处理剩余目标。
+
+每节覆盖代表性错误。具体可用的改法取决于当前目标、假设和导入的模块。无法验证时只给排查提示。
+
 ## 我的学习记忆
 
 点面板右上方 **我的**，或运行 **Lean Coach：我的学习记忆**。点击思维导图中的知识点或错误可查看近期记录和部分针对性练习。数字表示已确认修复次数与诊断次数。可切换通俗解释、对照、历史关联和推荐改法的显示方式。
@@ -50,6 +65,11 @@ LEAN_COACH_PROJECT='/新的路径/mathematics_in_lean' npm start
 本机入口要求已安装 Node.js、VS Code、官方 Lean 4 扩展，以及 Lean 4.30.0 / Mathlib 缓存。若提示缺少开发依赖，先在本项目运行 `npm ci`。入口不自动下载安装这些环境；首次分析加载 Lean / Mathlib 可能需要几十秒。
 
 `playground/` 保存你的练习。启动入口按本机路径加载已有课程依赖，在练习目录中准备 `MIL.Common` 等课程模块。只准备环境可运行 `npm run start:prepare`。在插件源码窗口按 **F5** 也会先执行这一步。
+
+## 前四章回归测试
+
+- `npm run test:mil` 使用真实 Lean 和 Mathlib 检查 56 个场景，包含 2 个命令报错和 54 个证明。对仍有目标的建议补上后续步骤，再重新编译全部声明，排除占位证明。CI 使用 `tests/project` 运行。
+- `npm run test:mil:book` 需要将 `LEAN_COACH_PROJECT` 指向已编译的配套课程项目。逐节检查原文件，再在内存中加入错误，核对插件能否诊断。第一章用正文，其余章节用解答文件。该测试不会改动教材。
 
 ## C02S01–C02S02 课程覆盖
 

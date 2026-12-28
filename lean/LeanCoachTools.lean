@@ -155,12 +155,32 @@ private partial def identifiers (stx : Syntax) : Array Name := Id.run do
       if !ns.contains n then ns := ns.push n
   return ns
 
+-- Keep notation-sensitive facts before whnf unfolds e.g. a subset into a
+-- quantifier or membership in a union into a disjunction.
+private def form (e : Expr) : String :=
+  let t := e.consumeMData
+  if t.isForall then "forall" else t.getAppFn.constName?.map Name.toString |>.getD ""
+
+private def courseFacts (raw : Expr) : List (String × Json) := Id.run do
+  let t := raw.consumeMData
+  let mut fields := [("goalForm", str (form t))]
+  if t.isApp then
+    fields := ("goalLastForm", str (form t.appArg!)) :: fields
+    if t.appFn!.isApp then
+      fields := ("goalPenultimateForm", str (form t.appFn!.appArg!)) :: fields
+  if t.isAppOfArity ``Eq 3 then
+    fields := ("equalityDomain", str (form t.getAppArgs[0]!)) :: fields
+    if t.getUsedConstants.contains `Function.invFun then
+      fields := ("usesInvFun", toJson true) :: fields
+  return fields
+
 private def goalJson (g : MVarId) : MetaM Json := g.withContext do
   let decl ← g.getDecl
   let mut hyps := #[]
   for h in decl.lctx do
     unless h.isImplementationDetail do
-      let mut fields := [("name", str h.userName.toString), ("type", str (← pretty h.type))]
+      let mut fields := [("name", str h.userName.toString), ("type", str (← pretty h.type)),
+        ("form", str (form h.type))]
       if let some value := h.value? then fields := fields ++ [("value", str (← pretty value))]
       hyps := hyps.push (obj fields)
   return obj [("id", str g.name.toString), ("type", str (← pretty decl.type)),
@@ -823,6 +843,7 @@ private def snapshotCore (fm : FileMap) (cmd : Syntax) (tree : InfoTree)
           else type.getAppFn.constName?.map Name.toString |>.getD ""
         let mut facts := [("goalHead", str head), ("goal_head", str head),
           ("goalShape", str (← pretty type)), ("targetKind", str head), ("goalRelation", str rawHead)]
+        facts := courseFacts rawType ++ facts
         let target ← selectedTarget g selected.focus
         facts := facts ++ (← teachingFacts target)
         facts := facts ++ [("goalOperations", toJson (operationsOf target))]
@@ -936,7 +957,12 @@ def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
         let parsed ← match Parser.runParserCategory (← getEnv) `term wrapped with
           | .ok stx => pure stx[1]
           | .error msg => throwError "{msg}"
-        let (generated, _) ← Elab.runTactic g parsed
+        -- A tactic may log an elaboration error and still return goals.
+        -- Only count the messages of this trial, never the student's error.
+        Core.setMessageLog {}
+        let (generated, _) ← Elab.runTactic g parsed { errToSorry := false }
+        if let some err := (← getThe Core.State).messages.toList.find? (·.severity == .error) then
+          throwError "{err.data}"
         let remaining := generated ++ ti.goalsBefore.tail!
         let after ← goalsJson remaining
         let proof ← instantiateMVars (mkMVar g)
@@ -945,6 +971,8 @@ def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
             ("closed", toJson false), ("remainingGoals", before),
             ("message", str "候选依赖尚未完成的证明，不能作为诊断证据。"), ("durationMs", toJson (0 : Nat))]
         let closed := generated.isEmpty && !proof.hasExprMVar
+        if generated.isEmpty && !closed then
+          throwError "仍有未确定的证明项。"
         let afterShape ← semanticGoalsShape remaining false
         return obj [("candidate", str p.code), ("status", str "accepted"),
           ("changed", toJson (beforeShape != afterShape)), ("closed", toJson closed),

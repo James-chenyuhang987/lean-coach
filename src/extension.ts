@@ -6,7 +6,7 @@ import { ExperimentRunner } from './lean/runner';
 import { findProject } from './lean/environment';
 import { contains, declarationHeader, hasPlaceholder, maskSource, offsetAt, sliceRange } from './lean/source';
 import { classify, diagnose, loadRules } from './core/rules';
-import { generateCandidates } from './core/candidates';
+import { debugCandidates } from './core/mil';
 import { composeHint, clearHintValidationCache } from './core/hints';
 import { lessonFor, isStarter, retryCue } from './core/lesson';
 import { diagnosticHint } from './core/diagnostic-hints';
@@ -296,7 +296,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   function applicable(s: Session) {
     const snap = s.snapshot, range = s.tacticRange, repair = recommended(s.checks);
     if (!snap || !range || !repair || repair.block || s.finished || snap.documentVersion !== s.version ||
-        snap.facts.stateSelection === 'after-unsolved' || snap.facts.directTermProof ||
+        snap.facts.stateSelection === 'after-unsolved' || snap.facts.directTermProof || Number(snap.facts.rwRuleCount) > 1 ||
         range.start.line !== range.end.line || /[\r\n]/.test(repair.code) ||
         sliceRange(s.source, range).trim() !== snap.tactic.trim()) return;
     return { range, code: repair.code };
@@ -464,7 +464,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         s.finished = true; s.abort.abort(); return;
       }
       const signature = classify(snapshot);
-      const candidates = signature ? generateCandidates(snapshot, signature, settings(vscode.Uri.parse(s.uri)).maxCandidates) : [];
+      const candidates = debugCandidates(snapshot, signature, settings(vscode.Uri.parse(s.uri)).maxCandidates);
       const evidence = [];
       for (const [index, candidate] of candidates.entries()) {
         if (!current(s, signal)) return;

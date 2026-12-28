@@ -9,15 +9,17 @@ export function renderInspection(view: HintViewModel): string {
   if (view.mode === 'debug') {
     const info = view.debug;
     const pair = info?.compare;
+    const followup = view.trialAfter !== undefined;
     const suggestion = repair ? `<section class="repair">
+      ${followup ? '<p>保留上一步，在下一行继续</p>' : ''}
       <strong>${repair.closed ? '✓ 试验通过，可关闭当前目标' : '✓ Lean 已确认有进展'}</strong>
       <pre><code>${esc(repair.code)}</code></pre>
-      ${repair.remainingGoals.length ? `<p>还需证明　<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
+      ${repair.remainingGoals.length ? `<p>还剩 ${repair.remainingGoals.length} 个目标，先证明　<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
       ${view.canApply && view.trialVersion !== undefined ? '<button id="applyRepair">应用修改</button>' : repair.block ? '需要替换整个归纳段，请在编辑器核对。' : '请在编辑器中核对并修改。'}
     </section>` : '';
     return `<div class="task debug">
       <h1>${esc(info?.title ?? view.title)}</h1>
-      ${view.currentTactic ? `<pre class="broken"><code>${esc(view.currentTactic)}</code></pre>` : ''}
+      ${view.currentTactic ? `<pre class="${followup ? 'kept' : 'broken'}"><code>${esc(view.currentTactic)}</code></pre>` : ''}
       ${pair ? `<div class="pair"><span>${esc(pair[0])}</span><code>${esc(pair[1])}</code><span>${esc(pair[2])}</span><code>${esc(pair[3])}</code></div>` : ''}
       ${suggestion ? info?.prefs.reveal === false ? `<details data-persist="suggestion"><summary>查看推荐改法</summary>${suggestion}</details>` : suggestion : '<p class="muted">暂时没有经验证的改法。</p>'}
       <details data-persist="why-debug"${!suggestion || view.modelSuggestion ? ' open' : ''}><summary>为什么会报错？</summary>

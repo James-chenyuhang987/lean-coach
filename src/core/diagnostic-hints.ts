@@ -1,3 +1,4 @@
+import { guidance, milIssue } from './mil';
 import type { AnalysisSnapshot, HintContent, HintViewModel } from './types';
 
 /** Turn an actual Lean diagnostic into observations and an action the student can check. */
@@ -104,6 +105,12 @@ export function diagnosticHint(snapshot: AnalysisSnapshot | undefined, diagnosti
           '从当前命令的开头顺着读一遍，看看是否少了分隔符或一行内容。',
           '找课程里同一种写法，只对照从命令开头到红线的这一段。']);
     }
+  }
+  const issue = !hint && snapshot && milIssue(snapshot);
+  if (issue) {
+    const [title,text] = guidance[issue];
+    return {sessionId:'', status:'hint', title, text, layer, canAdvance:false, box,
+      originalDiagnostic:diagnostic, guidanceSource:'lean-diagnostic'};
   }
   if (hint) return { sessionId: '', ...hint, status: 'hint', layer, canAdvance: layer < 3,
     box, originalDiagnostic: diagnostic, guidanceSource: 'lean-diagnostic' };

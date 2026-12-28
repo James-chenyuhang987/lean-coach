@@ -107,7 +107,7 @@ async function host() {
     './lean/runner': { ExperimentRunner: FakeRunner }, './lean/environment': { findProject: async () => '/course' }, './lean/source': sourceHelpers,
     './core/rules': { loadRules: async () => [], classify: () => unknownError ? undefined : signature, diagnose: () => ({ signature,
       ...(inputIssue ? { inputIssue: 'rewrite_non_equality' } : { rule: { ...rule, id: diagnosisRule } }), evidence: [], facts: {} }) },
-    './core/candidates': { generateCandidates: () => [] }, './core/session': sessionHelpers,
+    './core/mil': { debugCandidates: () => [] }, './core/session': sessionHelpers,
     './core/logger': { LocalLogger: class { file = '/unused'; async append(value: unknown) { logs.push(value); } async clear() {} } },
     './core/hints': { clearHintValidationCache() {}, composeHint: async (_s: unknown, _d: unknown, layer: number, _p: unknown, signal: AbortSignal): Promise<HintViewModel> => {
       if (holdLayer) await new Promise<never>((_resolve, reject) => {

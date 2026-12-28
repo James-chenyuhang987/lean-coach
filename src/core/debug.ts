@@ -1,6 +1,12 @@
 import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
+import { guidance, milIssue, type MilIssue } from './mil';
 
+function labels(index: 0 | 1) {
+  return Object.fromEntries(Object.entries(guidance).map(([id, texts]) => [id, texts[index]])) as Record<MilIssue,string>;
+}
+const explanations = labels(1);
 export const errors = {
+  ...labels(0),
   direction: '改写方向相反', side: '运算两侧不匹配', pattern: '改写找不到对应项',
   equality: '改写依据不成立', premise: '缺少参数或前提', converse: '推理方向相反',
   mismatch: '类型不匹配', pending: '还有目标', simplify: '简化未完成', induction: '归纳卡住',
@@ -21,6 +27,8 @@ export function classifyIssue(s: AnalysisSnapshot, d?: Diagnosis): Issue {
   const rule = d?.rule?.id;
   if (d?.inputIssue === 'rewrite_non_equality') return 'equality';
   if (d?.inputIssue === 'implication_converse') return 'converse';
+  const course = milIssue(s);
+  if (course && !rule?.startsWith('rw.') && course !== 'local') return course;
   if (rule === 'term.missing_arguments') return 'premise';
   if (rule === 'rw.reverse_direction' || d?.verifiedRepair === 'rw_reverse_rhs') return 'direction';
   if (['rw.orientation_mismatch','rw.identity_side','rw.distributive_side'].includes(rule ?? '')) return 'side';
@@ -62,6 +70,7 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
   const pattern = typeof f.rwPattern === 'string' ? f.rwPattern : undefined;
   const actual = typeof f.subjectType === 'string' ? f.subjectType : undefined;
   const copy: Record<Issue,string> = {
+    ...explanations,
     side:'规则和式子的左右位置对不上。检查零、单位元或括号在哪一侧。',
     pattern: '这条规则找不到能直接替换的部分。检查括号、参数和改写位置。',
     direction: '你写的方向找不到对应项。加上或去掉 ←，让等式反过来用。',
@@ -77,14 +86,31 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
     syntax:'Lean 没读懂这一行。先检查红线前面的括号和符号。',
     other:'还无法确定具体原因。展开 Lean 报错，先检查它标出的位置。'
   };
+  if (issue === 'member') {
+    if (f.goalPenultimateForm === 'Union.union') copy.member = '并集只要求属于其中一边。对照已有条件，看看它能证明左边还是右边。';
+    if (f.goalPenultimateForm === 'Inter.inter') copy.member = '交集要求同时属于两个集合。只给出一边的证据还缺另一边。';
+    if (f.goalPenultimateForm === 'SDiff.sdiff') copy.member = '要属于差集，需要证明它在左边的集合里，并且不在右边的集合里。';
+  }
+  if (issue === 'iff' && f.goalHead !== 'Iff') copy.iff = '核对已有条件在等价式的哪一侧。从左推右用 mp，从右推左用 mpr。';
+  if (issue === 'pair' && f.goalHead !== 'And') copy.pair = '已有的合取包含两份证据。用 .1 取左边，用 .2 取右边。';
+  if (issue === 'order' && f.goalLastForm === 'HPow.hPow') copy.order = '先检查右侧的幂次。如果它是实数的平方，就可以直接用平方非负。';
   const info: DebugInfo = { title:errors[issue], why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
+  if (f.stateSelection === 'after-unsolved' && goal) {
+    info.title = '继续证明剩余目标';
+    if (prefs.plain && issue !== 'pending') info.why = '保留上一步。' + info.why;
+  }
   if (prefs.visual && pattern && target) info.compare = ['要找',pattern,f.rwLocation === 'hypothesis' ? String(f.rwHypothesis) : '当前目标',target];
-  else if (prefs.visual && actual && goal) info.compare = ['实际给出',actual,'需要',goal.type];
+  else if (prefs.visual && actual && goal && f.stateSelection !== 'after-unsolved') info.compare = ['实际给出',actual,'需要',goal.type];
   return info;
 }
 
 export function recommended(checks: HintViewModel['checks']) {
   return checks?.filter(c => c.status === 'accepted' && (c.closed || (c.changed && c.remainingGoals.length))
     && !c.code.includes('fail_if_success') && !/\b(sorry|admit)\b/.test(c.code))
-    .sort((a,b) => Number(b.closed)-Number(a.closed) || Number(b.candidate === 'rw_sibling')-Number(a.candidate === 'rw_sibling') || a.code.length-b.code.length)[0];
+    .sort((a,b) => {
+      if (a.closed !== b.closed) return Number(b.closed)-Number(a.closed);
+      // Prefer the first verified, goal-specific template over shorter automation.
+      const rank = (id:string) => id === 'rw_sibling' ? 2 : id.startsWith('mil.') ? 1 : 0;
+      return rank(b.candidate)-rank(a.candidate) || (rank(a.candidate) ? 0 : a.code.length-b.code.length);
+    })[0];
 }
