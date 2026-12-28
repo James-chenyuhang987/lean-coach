@@ -13,19 +13,20 @@ const exercises: Partial<Record<Issue,[string,string]>> = {
   converse:['知道 A → B，就能得到 B → A 吗？','不能。反向推理还需要额外的依据。'],
   pending:['目标是 P ∧ Q。怎样拆成两个目标？','constructor 会把两个目标按顺序列出来。'],
 };
-function review(rows: Entry[]) {
+function review(rows: Entry[], single = false) {
   const latest = rows.at(-1);
   if (!latest) return '<p>还没有记录。下次在 Lean 报错处打开 Debug，记录就会出现在这里。</p>';
   const practice = exercises[latest.issue];
   return `<p>${rows.length} 次诊断 · ${rows.filter(r=>r.fixed).length} 次确认修复</p>
     <div class="timeline">${rows.slice(-5).reverse().map(r=>`<p><time>${new Date(r.at).toLocaleDateString('zh-CN')}</time>　${esc(r.topic)} · ${esc(errors[r.issue])}　<strong>${r.fixed ? '已修复' : '未确认'}</strong></p>`).join('')}</div>
     ${practice ? `<details><summary>针对性练习</summary><p>${practice[0]}</p><details><summary>看答案</summary>${practice[1]}</details></details>` : ''}
-    <button class="quiet" data-forget="${esc(latest.key)}" data-at="${latest.at}">忘记最近一次</button>`;
+    <button class="quiet" data-forget="${esc(latest.key)}" data-at="${latest.at}">${single ? '忘记这条记录' : '忘记最近一次'}</button>`;
 }
 
-export function memoryHtml(memory: Memory, nonce: string, version?: string) {
+export function memoryHtml(memory: Memory, nonce: string, version?: string, selected?: Entry) {
   const { prefs } = memory;
   const rows = recent(memory.rows);
+  const record = selected && rows.includes(selected) ? selected : undefined;
   const counts = (issue: Issue) => rows.filter(r=>r.issue === issue);
   const frequent = (Object.keys(errors) as Issue[]).filter(i=>counts(i).length)
     .sort((a,b)=>counts(b).length-counts(a).length || counts(b).at(-1)!.at-counts(a).at(-1)!.at);
@@ -56,7 +57,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string) {
   #review{margin-top:16px}#review button{justify-self:start}.choices{justify-content:start}
   @media(max-width:910px){.map{grid-template-columns:1fr;gap:22px;padding:18px 12px}.branch,.skills{grid-area:auto;margin:0 0 0 7%;grid-template-columns:max-content 1fr;gap:26px}.skills h2{order:0}#root{grid-area:auto;justify-self:start}.branch h2{font-size:.92em}.leaf{padding:8px}.branch{font-size:.96em}}
   </style></head><body><main>
-  <div class="top"><div class="brand">${logo}Lean Coach <span class="brand-note">/　我的${version ? ` · v${esc(version)}` : ''}</span></div><button id="back" class="quiet">回到 Debug</button></div>
+  <div class="top"><div class="brand">${logo}Lean Coach <span class="brand-note">/　我的${version ? ` · v${esc(version)}` : ''}</span></div><button id="back" class="quiet">返回 Coach</button></div>
   <h1>我的学习记忆</h1>
   <div class="sub"><p class="muted">当前工作区 · 近 30 天　数字表示已修复 / 诊断次数</p>
     <label><input type="checkbox" data-pref="enabled" ${prefs.enabled?'checked':''}> 记录学习记忆</label></div>
@@ -66,6 +67,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string) {
   ${branch('常见错误','issues',frequent.slice(0,4).map(i=>leaves('error-'+i,errors[i],counts(i))).join('') || '<p class="leaf">等待首次诊断</p>')}
   ${branch('解释偏好','prefs',optionsHtml)}
   </div>
+  ${record ? `<template id="selected"><h2>历史诊断 · ${esc(errors[record.issue])}</h2>${review([record],true)}</template>` : ''}
   <section id="review" class="task" aria-live="polite" tabindex="-1"><h2>最近记录</h2>${review(rows)}</section>
   ${[...visible.map(t=>[`topic-${t}`,t,rows.filter(r=>r.topic===t)] as const),...frequent.map(i=>[`error-${i}`,errors[i],counts(i)] as const)].map(([key,label,list])=>`<template id="${key}"><h2>${label}</h2>${review(list)}</template>`).join('')}
   <details class="all"><summary>管理记忆</summary><p>本工作区最多保留 300 条。只记录分类、时间、修复结果和去重标识。暂停后停止记录和引用。独立的本地日志可从命令面板清理。</p>
@@ -103,7 +105,8 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string) {
     for(const b of document.querySelectorAll('[data-select]'))b.setAttribute('aria-pressed',String(b.dataset.select===key));
     api.setState({key});if(scroll){review.focus({preventScroll:true});review.scrollIntoView({block:'nearest'});}
   }
-  select(api.getState()?.key,false);
+  if(document.getElementById('selected'))select('selected',true);
+  else select(api.getState()?.key,false);
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.select)select(b.dataset.select,true);

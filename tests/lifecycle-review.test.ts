@@ -116,6 +116,7 @@ async function host() {
       return { sessionId: '', status: 'hint', title: '提示', text: '提示', nextStep: '查看类型后修改这一处', layer, canAdvance: layer < 3,
         everyday:{version:document.version,story,scope:'练习方向',implication:{premise:'P',conclusion:'Q'},transfer:story} };
     } },
+    './ui/sidebar': { Sidebar: class { refresh() {} } },
     './core/debug':debug, './ui/profile': { Profile: class {
       memory = { prefs: {...debug.defaults}, rows:[] };
       open() {} save() {} dispose() {}

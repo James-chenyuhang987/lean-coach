@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
-import { defaults, recent, type Memory } from '../core/debug';
+import { defaults, recent, type Entry, type Memory } from '../core/debug';
 import { memoryHtml } from './memory';
 
 export class Profile implements vscode.Disposable {
@@ -18,11 +18,11 @@ export class Profile implements vscode.Disposable {
     });
     this.draw();
   }
-  private draw() {
-    if (this.panel) this.panel.webview.html = memoryHtml(this.memory, randomBytes(18).toString('base64'), this.context.extension.packageJSON.version);
+  private draw(selected?: Entry) {
+    if (this.panel) this.panel.webview.html = memoryHtml(this.memory, randomBytes(18).toString('base64'), this.context.extension.packageJSON.version, selected);
   }
-  open() {
-    if (this.panel) { this.panel.reveal(); return; }
+  open(selected?: Entry) {
+    if (this.panel) { this.panel.reveal(); this.draw(selected); return; }
     const panel = this.panel = vscode.window.createWebviewPanel('leanCoach.mine','我的 · 学习记忆',vscode.ViewColumn.Active,
       {enableScripts:true,localResourceRoots:[]});
     panel.onDidDispose(()=>{this.panel = undefined;});
@@ -40,7 +40,7 @@ export class Profile implements vscode.Disposable {
       this.save();
       this.changed();
     });
-    this.draw();
+    this.draw(selected);
   }
   dispose() { this.panel?.dispose(); }
 }

@@ -12,6 +12,7 @@ import { lessonFor, isStarter, retryCue } from './core/lesson';
 import { diagnosticHint } from './core/diagnostic-hints';
 import { LocalLogger } from './core/logger';
 import { goalContext, hintContextKey, rebaseRange, sameDeclaration } from './core/session';
+import { Sidebar } from './ui/sidebar';
 import { Profile } from './ui/profile';
 import { record, debugInfo, recommended, type Entry } from './core/debug';
 import { CoachPanel } from './ui/panel';
@@ -89,13 +90,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   let editingSettings: Promise<void> | undefined;
 
   const mine = new Profile(context, () => {
+    sidebar.refresh();
     if (session) {
       clearModel(session);
       refreshView(session);
     }
-  }, () => panel?.reveal());
+  }, () => { if (panel) panel.reveal(); else void sidebar.open(); });
   context.subscriptions.push(mine);
   let mode: CoachMode = context.globalState?.get<CoachMode>('coachMode') === 'engineer' ? 'engineer' : 'debug';
+  const sidebar = new Sidebar(context, { mode:()=>mode, memory:mine.memory, review:entry=>mine.open(entry), explain });
   async function switchMode(choice?: CoachMode): Promise<void> {
     if (!choice) {
       const picked = await vscode.window.showQuickPick([
@@ -106,6 +109,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     }
     if (!choice || !['debug','engineer'].includes(choice)) return;
     mode = choice;
+    sidebar.refresh();
     if (session) refreshView(session);
     await context.globalState.update('coachMode', mode);
   }
@@ -393,6 +397,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     if (resolved && s.entry && mine.memory.prefs.enabled && mine.memory.rows.includes(s.entry)) {
       s.entry.fixed = true;
       mine.save();
+      sidebar.refresh();
     }
     if (settings(vscode.Uri.parse(s.uri)).loggingEnabled) void logger.append({
       timestamp: new Date().toISOString(), family: s.diagnosis?.signature.family,
@@ -480,7 +485,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       }
       target.checks = evidence.map((result, i) => ({ ...result, code: candidates[i].code, block: !!candidates[i].replacement }));
       target.entry = record(mine.memory, key, snapshot, diagnosis);
-      if (target.entry) mine.save();
+      if (target.entry) { mine.save(); sidebar.refresh(); }
       target.contextKey = key; target.diagnosis = diagnosis;
       target.diagnostic = snapshot.diagnostic.message;
       target.lessonVersion ??= target.version;

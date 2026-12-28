@@ -15,12 +15,24 @@ export async function run(): Promise<void> {
   await vscode.window.showTextDocument(document);
   const extension = vscode.extensions.getExtension<Api>('james-chenyuhang987.lean-coach');
   assert(extension, 'Lean Coach extension is installed in development host');
+  await vscode.commands.executeCommand('leanCoach.open',document.uri);
   const api = await extension.activate();
+  const commands = await vscode.commands.getCommands();
+  for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError'])
+    assert(commands.includes(id),id);
+  assert.equal(api.getView(),undefined,'Opening navigation alone must not analyze or modify the document');
+  console.log('PASS Lean Coach sidebar and editor command open without running a diagnosis');
   await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.severity === vscode.DiagnosticSeverity.Error), 'official Lean diagnostics for CodeLens');
   const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', document.uri);
   const coachLens = lenses?.find(lens => lens.command?.command === 'leanCoach.explain');
   assert(coachLens, 'The actual Lean error exposes the Coach CodeLens');
-  await api.analyzeAt(document.uri, new vscode.Position(2, 3));
+  const diagnostic = vscode.languages.getDiagnostics(document.uri).find(d=>d.severity===vscode.DiagnosticSeverity.Error && d.range.start.line===2);
+  assert(diagnostic,'current diagnostic');
+  await vscode.commands.executeCommand('leanCoach.inspectError',diagnostic,document.version-1,document.uri.toString());
+  assert.equal(api.getView(),undefined,'stale row ignored');
+  await vscode.commands.executeCommand('leanCoach.inspectError',diagnostic,document.version,document.uri.toString());
+  assert.equal(vscode.window.activeTextEditor?.selection.active.line,2);
+  console.log('PASS stale sidebar entry ignored, fresh entry navigates and runs Debug');
   assert.equal(api.getView()?.status, 'hint', JSON.stringify(api.getView()));
   assert.equal(api.getView()?.layer, 1);
   assert(api.getView()?.question?.includes('a + 0'));
@@ -92,7 +104,9 @@ export async function run(): Promise<void> {
   };
   const setError = 'import Mathlib\nexample (s t : Set ℕ) (x : ℕ) (ht : x ∈ t) : x ∈ s ∪ t := by\n  exact ht\n';
   await setSource(setError);
-  await api.analyzeAt(document.uri,new vscode.Position(2,3));
+  const sourceEditor = vscode.window.activeTextEditor!;
+  sourceEditor.selection = new vscode.Selection(2,3,2,3);
+  await vscode.commands.executeCommand('leanCoach.inspectCursor');
   assert.equal(api.getView()?.debug?.title,'集合的成员条件');
   assert(api.getView()?.canApply, JSON.stringify(api.getView()));
   await vscode.commands.executeCommand('leanCoach.applyRepair', document.version);

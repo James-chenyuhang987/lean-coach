@@ -2,7 +2,7 @@
   "name": "lean-coach",
   "displayName": "Lean Coach · Lean 卡壳教练",
   "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {
@@ -33,6 +33,19 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "leanCoach.open",
+        "title": "Lean Coach：打开侧栏",
+        "shortTitle": "Coach",
+        "icon": {
+          "light": "assets/coach.svg",
+          "dark": "assets/coach-dark.svg"
+        }
+      },
+      {
+        "command": "leanCoach.history",
+        "title": "Lean Coach：历史诊断"
+      },
       {
         "command": "leanCoach.mine",
         "title": "Lean Coach：我的学习记忆"
@@ -104,6 +117,34 @@
           "description": "仅在本机记录提示层数、耗时和结果，不记录源码。"
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "leanCoach",
+          "title": "Lean Coach",
+          "icon": "assets/coach.svg"
+        }
+      ]
+    },
+    "views": {
+      "leanCoach": [
+        {
+          "id": "leanCoach.home",
+          "name": "Lean Coach",
+          "icon": "assets/coach.svg",
+          "contextualTitle": "Lean Coach"
+        }
+      ]
+    },
+    "menus": {
+      "editor/title": [
+        {
+          "command": "leanCoach.open",
+          "when": "resourceLangId == lean4 || resourceLangId == lean || resourceExtname == .lean",
+          "group": "navigation@1"
+        }
+      ]
     }
   },
   "scripts": {
