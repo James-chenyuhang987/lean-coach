@@ -79,6 +79,12 @@ pre { max-width:100%; padding:11px 13px; border-radius:9px; background:var(--cod
 .pair span,.recall{color:var(--muted);font-size:.9em}
 .repair{padding:14px;background:var(--good-bg);border-radius:10px;color:var(--ok);display:grid;gap:9px}
 .repair button{justify-self:start}
+.repair .alternative{margin-top:10px;display:grid;gap:6px}
+.repair .alternative code,.drill button code{min-width:0}
+.task .drill .actions{margin:10px 0;align-items:stretch}
+.drill button.reply{text-align:left;border-radius:10px}
+.drill [role=status]:not(:empty){margin:10px 0 0}
+.drill button[data-drill=yes][aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:var(--good-bg)}
 .repair pre{background:var(--tile);color:var(--ink)}
 .debug details p{margin-bottom:10px}
 .debug .ai-answer{padding:10px;background:var(--soft);border-radius:8px}
@@ -222,6 +228,10 @@ details[open]>summary { font-weight:600 }
 }
 @media(max-width:360px) {
   .brand-note { display:none }
+  .header-row,.header-row .brand,.header-nav { gap:4px }
+  .header-row .brand { font-size:17px }
+  .header-row .logo { width:22px;height:22px }
+  .header-row .header-nav button,#switchMode { padding-inline:6px }
   .replies,.quick-links { margin-inline-start:0 }
   .tools { gap:6px }
 }

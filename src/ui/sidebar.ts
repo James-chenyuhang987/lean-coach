@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import path from 'node:path';
 import type { CoachMode } from '../core/types';
-import { errors, recent, type Entry, type Memory } from '../core/debug';
+import { issueLabel, recent, type Entry, type Memory } from '../core/debug';
 
 interface SidebarActions {
   mode(): CoachMode;
@@ -41,6 +41,19 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
       }),
       vscode.commands.registerCommand('leanCoach.inspectError', (item: vscode.Diagnostic, version: number, uri: string) =>
         this.inspect(item, version, uri)),
+      vscode.languages.registerCodeActionsProvider(['lean4','lean'].map(language=>({language,scheme:'file'})), {
+        provideCodeActions(document, range, context) {
+          const first = context.diagnostics.find(d=>d.severity === vscode.DiagnosticSeverity.Error && d.range.intersection(range));
+          if (!first) return [];
+          const title = 'Lean Coach：为什么错？';
+          const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+          action.diagnostics = [first];
+          // Reuse the sidebar's version, URI and live diagnostic checks. Opening
+          // the lightbulb alone must never run Lean or write to learning memory.
+          action.command = {title,command:'leanCoach.inspectError',arguments:[first,document.version,document.uri.toString()]};
+          return [action];
+        },
+      }, {providedCodeActionKinds:[vscode.CodeActionKind.QuickFix]}),
       vscode.window.onDidChangeActiveTextEditor(editor => {
         // Focusing the Coach or Lean InfoView webview leaves the source visible.
         if (editor) this.editor = editor;
@@ -131,7 +144,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
       this.diagnostics(editor).find(d=>d.range.isEqual(item.range) && d.message === item.message);
     if (!editor || !current) {
       this.refresh();
-      void vscode.window.showInformationMessage('报错已变化，请从侧栏重新选择。');
+      void vscode.window.showInformationMessage('报错已变化，请重新选择。');
       return;
     }
     const pos = current.range.start;
@@ -150,7 +163,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
       return;
     }
     const choice = await vscode.window.showQuickPick(rows.map(entry=>({
-      label: errors[entry.issue],
+      label: issueLabel(entry),
       description: entry.topic + ' · ' + (entry.fixed ? '已修复' : '未确认'),
       detail: new Date(entry.at).toLocaleString('zh-CN'),
       entry,

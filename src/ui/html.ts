@@ -1,3 +1,4 @@
+import { drillScript } from './drill';
 import type { Binder, BoxSpec, CompletedTrial, GoalComparison, HintViewModel } from '../core/types';
 
 import { renderEveryday, renderOpening, everydayScript } from './everyday';
@@ -274,6 +275,7 @@ document.getElementById('applyRepair')?.addEventListener('click',event=>{
 });
 const lessonVersion = ${JSON.stringify(view.lessonVersion ?? null)};
 const draftVersion = lessonVersion ?? trialVersion;
+${inspect && view.debug ? drillScript : ''}
 ${board ? reasoningScript : ''}
 ${practice ? everydayScript : ''}
 const trialPanel = document.getElementById('trial');
@@ -282,6 +284,7 @@ if (trialPanel && trialInput) {
   for (const button of document.querySelectorAll('button[data-pick]')) {
     button.addEventListener('click', () => {
       if (trialInput.disabled) return;
+      trialPanel.open = true;
       trialInput.value = button.dataset.pick;
       trialInput.dispatchEvent(new Event('input'));
       trialInput.focus();

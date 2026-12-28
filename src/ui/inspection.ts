@@ -1,27 +1,56 @@
 import type { HintViewModel } from '../core/types';
-import { recommended } from '../core/debug';
+import { renderDrill } from './drill';
+import { alternatives, rankedRepairs } from '../core/debug';
 import { escapeHtml as esc } from './markup';
+
+// Explain the actual verified action, leaving unknown tactics unlabeled.
+function meaning(code:string) {
+  const rule = /^rw \[((?:Nat\.)?(?:zero_add|add_zero|one_mul|mul_one|zero_mul|mul_zero))\]/.exec(code)?.[1];
+  if (rule) {
+    const name = rule.split('.').pop()!;
+    return rule+' 匹配'+(/^(zero|one)_/.test(name)?'左':'右')+'边的'+(name.includes('zero')?'零':'一')+'。';
+  }
+  if (code === 'rfl') return '两边按定义计算后相同。';
+  if (code === 'assumption') return '已有条件能直接证明目标。';
+  if (code === 'left; assumption' || code === 'right; assumption')
+    return '选择'+(code.startsWith('left')?'左':'右')+'边，再用已有条件证明。';
+  if (code === 'constructor <;> assumption') return '拆开目标，每部分都能用已有条件证明。';
+  if (code === 'ring') return '把两边化成相同的多项式。';
+  if (code === 'linarith') return '用线性运算组合已知条件。';
+  if (code === 'simp') return '用默认的简化规则化简。';
+  const iff = /^apply (\S+)\.(mpr?) <;> assumption$/.exec(code);
+  if (iff) return '用 '+iff[1]+(iff[2]==='mp'?' 从左推右。':' 从右推左。');
+  return '';
+}
 
 export function renderInspection(view: HintViewModel): string {
   const checks = view.checks ?? [];
   const progress = checks.filter(c => c.status === 'accepted' && (c.closed || c.changed));
-  const repair = recommended(checks);
   if (view.mode === 'debug') {
+    const ranked = rankedRepairs(checks);
+    const repair = ranked[0];
+    const others = view.trialVersion !== undefined ? alternatives(ranked) : [];
+    const compare = others.length ? `<details><summary>其他已验证写法（${others.length}）</summary>
+      ${others.map(c=>`<div class="alternative">
+        <pre><code>${esc(c.code)}</code></pre>${esc(meaning(c.code))}
+        <button class="secondary" data-pick="${esc(c.code)}"${view.trial?.status==='running'?' disabled':''}>带入试一步</button>
+      </div>`).join('')}</details>` : '';
     const info = view.debug;
     const pair = info?.compare;
     const followup = view.trialAfter !== undefined;
     const suggestion = repair ? `<section class="repair">
       ${followup ? '<p>保留上一步，在下一行继续</p>' : ''}
-      <strong>${repair.closed ? '✓ 试验通过，可关闭当前目标' : '✓ Lean 已确认有进展'}</strong>
+      <strong>${repair.closed ? '✓ Lean 已验证，能完成当前目标' : '✓ 这一步可执行，还需继续证明'}</strong>
       <pre><code>${esc(repair.code)}</code></pre>
+      ${repair.closed ? esc(meaning(repair.code)) : ''}
       ${repair.remainingGoals.length ? `<p>还剩 ${repair.remainingGoals.length} 个目标，先证明　<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
       ${view.canApply && view.trialVersion !== undefined ? '<button id="applyRepair">应用修改</button>' : repair.block ? '需要替换整个归纳段，请在编辑器核对。' : '请在编辑器中核对并修改。'}
-    </section>` : '';
+    ${compare}</section>` : '';
     return `<div class="task debug">
       <h1>${esc(info?.title ?? view.title)}</h1>
       ${view.currentTactic ? `<pre class="${followup ? 'kept' : 'broken'}"><code>${esc(view.currentTactic)}</code></pre>` : ''}
       ${pair ? `<div class="pair"><span>${esc(pair[0])}</span><code>${esc(pair[1])}</code><span>${esc(pair[2])}</span><code>${esc(pair[3])}</code></div>` : ''}
-      ${suggestion ? info?.prefs.reveal === false ? `<details data-persist="suggestion"><summary>查看推荐改法</summary>${suggestion}</details>` : suggestion : '<p class="muted">暂时没有经验证的改法。</p>'}
+      ${suggestion ? info?.prefs.reveal === false ? `<details class="suggestion"><summary>查看推荐改法</summary>${suggestion}</details>` : suggestion : '<p class="muted">暂时没有经验证的改法。</p>'}
       <details data-persist="why-debug"${!suggestion || view.modelSuggestion ? ' open' : ''}><summary>为什么会报错？</summary>
         <p>${esc(info?.why ?? view.text)}</p>
         ${info?.recall ? `<p class="recall">${esc(info.recall)}</p>` : ''}
@@ -31,6 +60,7 @@ export function renderInspection(view: HintViewModel): string {
         ${view.modelSuggestion?.status==='loading' ? '<button id="cancelModel" class="quiet">取消请求</button>' : '<button class="secondary" id="askModel">请 AI 解释</button>'}
         </section>` : ''}
       </details>
+      ${info ? renderDrill(info,!!info.recall) : ''}
     </div>`;
   }
   const row = (c: typeof checks[number]) => {

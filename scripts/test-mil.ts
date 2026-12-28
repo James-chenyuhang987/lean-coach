@@ -3,7 +3,7 @@ import { ExperimentRunner } from '../src/lean/runner';
 import { positionAt, replaceRange } from '../src/lean/source';
 import { classify, diagnose, loadRules } from '../src/core/rules';
 import { debugCandidates, milIssue } from '../src/core/mil';
-import { recommended, debugInfo, defaults } from '../src/core/debug';
+import { alternatives, rankedRepairs, recommended, debugInfo, defaults } from '../src/core/debug';
 import { extensionRoot, projectRoot, testSettings } from './config';
 import { exercises, prelude } from '../tests/mil-cases';
 
@@ -28,6 +28,7 @@ async function main() {
   let offset = prelude.length;
   const failed: string[] = [];
   const rewrites: Array<{line:number; edit:(text:string)=>string}> = [];
+  const alternateEdits: Array<Map<number,(text:string)=>string>> = [new Map(),new Map()];
   const sections = new Set(exercises.map(([id])=>id));
   assert.deepEqual([...sections].sort(),[2,5,6,3].flatMap((count,i)=>Array.from({length:count},(_,j)=>(i+1)+'.'+(j+1))));
   let closed = 0;
@@ -57,6 +58,9 @@ async function main() {
         const step = repair.code.replaceAll('\n','; ');
         const text = prefix + step + (tail ? '; ' + tail : '');
         rewrites.push({line:range.start.line, edit:doc=>replaceRange(doc,range,text)});
+        for (const [i,alt] of alternatives(rankedRepairs(checks)).entries()) {
+          alternateEdits[i].set(range.start.line,doc=>replaceRange(doc,range,prefix+alt.code));
+        }
       }
       const ok = s.facts.hasCurrentDiagnostic && (section==='1.1' || src.startsWith('#check') ? !!milIssue(s) : repair);
       console.log(ok ? 'PASS' : 'FAIL', section, label, milIssue(s), info.title, s.facts.stateSelection, repair?.code, repair?.closed, repair?.remainingGoals.map(g=>g.type));
@@ -67,8 +71,10 @@ async function main() {
     }
     assert.deepEqual(failed,[]);
     let fixed = source;
-    for (const {edit} of rewrites.reverse()) fixed = edit(fixed);
-    fixed = fixed.replace('#eval "Lean" ++ 3','#eval "Lean" ++ "3"').replace('#check missingCourseLemma','#check Nat.add_comm');
+    rewrites.reverse();
+    for (const {edit} of rewrites) fixed = edit(fixed);
+    const fixCommands = (doc:string) => doc.replace('#eval "Lean" ++ 3','#eval "Lean" ++ "3"').replace('#check missingCourseLemma','#check Nat.add_comm');
+    fixed = fixCommands(fixed);
     assert(!/\b(sorry|admit|axiom)\b/.test(fixed));
     const errors = (await runner.diagnostics(uri,fixed)).filter(d=>d.severity===1);
     assert.deepEqual(errors.map(d=>[fixed.split('\n')[d.range.start.line],d.message]),[]);
@@ -76,6 +82,15 @@ async function main() {
       const s = await runner.snapshot(uri,fixed,2,{line,character:2});
       assert(!s.facts.hasErrorsInDeclaration && s.facts.declarationComplete && !s.facts.declarationHasSorry,'Unverified declaration at '+line);
       assert.equal(debugCandidates(s,classify(s),8).length,0);
+    }
+    for (const edits of alternateEdits) {
+      if (!edits.size) continue;
+      let alternate = source;
+      for (const {line,edit} of rewrites) alternate = (edits.get(line) ?? edit)(alternate);
+      alternate = fixCommands(alternate);
+      const diagnostics = (await runner.diagnostics(uri,alternate)).filter(d=>d.severity===1);
+      assert.deepEqual(diagnostics.map(d=>[alternate.split('\n')[d.range.start.line],d.message]),[]);
+      console.log('PASS', edits.size, 'alternate solutions recompiled');
     }
     console.log('PASS '+sections.size+' sections, '+closed+' single-step, '+(rewrites.length-closed)+' with continuation, '+(exercises.length-rewrites.length)+' command diagnostics');
   } finally { runner.dispose(); }

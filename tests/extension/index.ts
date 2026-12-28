@@ -30,7 +30,13 @@ export async function run(): Promise<void> {
   assert(diagnostic,'current diagnostic');
   await vscode.commands.executeCommand('leanCoach.inspectError',diagnostic,document.version-1,document.uri.toString());
   assert.equal(api.getView(),undefined,'stale row ignored');
-  await vscode.commands.executeCommand('leanCoach.inspectError',diagnostic,document.version,document.uri.toString());
+  const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider',
+    document.uri, diagnostic.range, vscode.CodeActionKind.QuickFix.value);
+  const quick = actions.find(a=>a.command?.command === 'leanCoach.inspectError');
+  assert(quick?.command && !quick.edit && !quick.isPreferred, 'Non-editing Coach quick fix on the real error');
+  assert.equal(api.getView(),undefined,'opening the menu alone does not diagnose');
+  await vscode.commands.executeCommand(quick.command.command,...quick.command.arguments!);
+  console.log('PASS Quick Fix opens the selected diagnostic on demand');
   assert.equal(vscode.window.activeTextEditor?.selection.active.line,2);
   console.log('PASS stale sidebar entry ignored, fresh entry navigates and runs Debug');
   assert.equal(api.getView()?.status, 'hint', JSON.stringify(api.getView()));

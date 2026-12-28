@@ -1,25 +1,15 @@
-import { errors, recent, topics, type Entry, type Issue, type Memory } from '../core/debug';
+import { drillScript, renderDrill } from './drill';
+import { errors, issueLabel, recent, topics, type Entry, type Issue, type Memory } from '../core/debug';
 import { escapeHtml as esc, logo } from './markup';
 import { styles } from './styles';
 
 export const options = { plain:'通俗解释', visual:'优先显示对照', recall:'联系以前的错误', reveal:'直接显示推荐改法' };
-const exercises: Partial<Record<Issue,[string,string]>> = {
-  side:['目标有 a + 0。应该用 Nat.zero_add 还是 Nat.add_zero？','Nat.add_zero 匹配右边的零。'],
-  direction:['已知 h : a = b。如何把 b 换成 a？','rw [← h] 从右往左替换。'],
-  pattern:['已知 h : x = y。如何只改假设 hp 里的 x？','rw [h] at hp 把改写范围限定在 hp。'],
-  equality:['n : Nat 可以作为 rw 的等式依据吗？','n 只是一个数，需要一条说明两边相等的证据。'],
-  premise:['h : P → Q，hp : P。怎样交出 Q 的证据？','exact h hp 把 hp 交给规则 h。'],
-  mismatch:['hp : P，hq : Q。目标是 Q，用哪个名字？','exact hq 提供了目标需要的证据。'],
-  converse:['知道 A → B，就能得到 B → A 吗？','不能。反向推理还需要额外的依据。'],
-  pending:['目标是 P ∧ Q。怎样拆成两个目标？','constructor 会把两个目标按顺序列出来。'],
-};
 function review(rows: Entry[], single = false) {
   const latest = rows.at(-1);
   if (!latest) return '<p>还没有记录。下次在 Lean 报错处打开 Debug，记录就会出现在这里。</p>';
-  const practice = exercises[latest.issue];
   return `<p>${rows.length} 次诊断 · ${rows.filter(r=>r.fixed).length} 次确认修复</p>
-    <div class="timeline">${rows.slice(-5).reverse().map(r=>`<p><time>${new Date(r.at).toLocaleDateString('zh-CN')}</time>　${esc(r.topic)} · ${esc(errors[r.issue])}　<strong>${r.fixed ? '已修复' : '未确认'}</strong></p>`).join('')}</div>
-    ${practice ? `<details><summary>针对性练习</summary><p>${practice[0]}</p><details><summary>看答案</summary>${practice[1]}</details></details>` : ''}
+    <div class="timeline">${rows.slice(-5).reverse().map(r=>`<p><time>${new Date(r.at).toLocaleDateString('zh-CN')}</time>　${esc(r.topic)} · ${esc(issueLabel(r))}　<strong>${r.fixed ? '已修复' : '未确认'}</strong></p>`).join('')}</div>
+    ${renderDrill(latest)}
     <button class="quiet" data-forget="${esc(latest.key)}" data-at="${latest.at}">${single ? '忘记这条记录' : '忘记最近一次'}</button>`;
 }
 
@@ -67,13 +57,14 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   ${branch('常见错误','issues',frequent.slice(0,4).map(i=>leaves('error-'+i,errors[i],counts(i))).join('') || '<p class="leaf">等待首次诊断</p>')}
   ${branch('解释偏好','prefs',optionsHtml)}
   </div>
-  ${record ? `<template id="selected"><h2>历史诊断 · ${esc(errors[record.issue])}</h2>${review([record],true)}</template>` : ''}
+  ${record ? `<template id="selected"><h2>历史诊断 · ${esc(issueLabel(record))}</h2>${review([record],true)}</template>` : ''}
   <section id="review" class="task" aria-live="polite" tabindex="-1"><h2>最近记录</h2>${review(rows)}</section>
   ${[...visible.map(t=>[`topic-${t}`,t,rows.filter(r=>r.topic===t)] as const),...frequent.map(i=>[`error-${i}`,errors[i],counts(i)] as const)].map(([key,label,list])=>`<template id="${key}"><h2>${label}</h2>${review(list)}</template>`).join('')}
   <details class="all"><summary>管理记忆</summary><p>本工作区最多保留 300 条。只记录分类、时间、修复结果和去重标识。暂停后停止记录和引用。独立的本地日志可从命令面板清理。</p>
   <div class="choices">${frequent.map(i=>leaves('error-'+i,errors[i],counts(i))).join('')}</div>
   <button id="clear" class="quiet">清空学习记忆</button></details>
   </main><script nonce="${nonce}">
+  ${drillScript}
   const api=acquireVsCodeApi(), map=document.querySelector('.map'), svg=map.querySelector('svg');
   const draw=()=>{
     svg.replaceChildren();

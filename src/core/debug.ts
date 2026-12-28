@@ -1,3 +1,4 @@
+import { variantFor, type Variant } from './drills';
 import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
 import { guidance, milIssue, type MilIssue } from './mil';
 
@@ -15,11 +16,19 @@ export const errors = {
 export type Issue = keyof typeof errors;
 export const topics = ['exact','apply','rw','intro','simp','induction','其他'] as const;
 export type Topic = typeof topics[number];
-export interface Entry { key: string; topic: Topic; issue: Issue; at: number; fixed: boolean }
+export interface Entry { variant?: Variant; key: string; topic: Topic; issue: Issue; at: number; fixed: boolean }
+const variantLabels: Record<Variant,string> = {
+  intersection:'交集的两个条件', difference:'差集的排除条件', complement:'补集与否定', setOf:'按条件定义的集合',
+  buildPair:'构造合取', buildIff:'证明双向等价', everyIndex:'大交集的任意下标', range:'值域中的原像',
+};
+export function issueLabel({issue,variant}: Pick<Entry,'issue'|'variant'>) {
+  return variant ? variantLabels[variant] ?? errors[issue] : errors[issue];
+}
 export const defaults = { enabled:true, plain:true, visual:true, recall:true, reveal:true };
 export type Preferences = typeof defaults;
 export interface Memory { rows: Entry[]; prefs: Preferences }
 export interface DebugInfo {
+  issue: Issue; variant?: Variant;
   title: string; why: string; compare?: [string, string, string, string]; recall?: string; prefs: Preferences;
 }
 
@@ -54,7 +63,8 @@ export function record(memory: Memory, key: string, snapshot: AnalysisSnapshot, 
   if (existing) return existing;
   const kind = snapshot.facts.tacticKind;
   const topic = topics.find(t => t === kind) ?? (['nth_rw','erw'].includes(String(kind)) ? 'rw' : '其他');
-  const row: Entry = { key, topic, issue: classifyIssue(snapshot, diagnosis), at:now, fixed:false };
+  const issue = classifyIssue(snapshot, diagnosis);
+  const row: Entry = { key, topic, issue, variant:variantFor(issue,snapshot.facts), at:now, fixed:false };
   memory.rows = memory.rows.slice(-299).concat(row);
   return row;
 }
@@ -62,8 +72,9 @@ export function record(memory: Memory, key: string, snapshot: AnalysisSnapshot, 
 export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory: Memory, entry?: Entry): DebugInfo {
   const issue = classifyIssue(s, d);
   const prefs = memory.prefs;
-  const prior = prefs.recall && prefs.enabled ? recent(memory.rows).filter(r => r !== entry && r.issue === issue) : [];
-  const recall = prior.length && issue !== 'other' ? `近 30 天还遇到过 ${prior.length} 次「${errors[issue]}」，其中 ${prior.filter(r=>r.fixed).length} 次已确认修复。` : undefined;
+  const variant = variantFor(issue,s.facts);
+  const prior = prefs.recall && prefs.enabled ? recent(memory.rows).filter(r => r !== entry && r.issue === issue && r.variant === variant) : [];
+  const recall = prior.length && issue !== 'other' ? `近 30 天还遇到过 ${prior.length} 次「${issueLabel({issue,variant})}」，其中 ${prior.filter(r=>r.fixed).length} 次已确认修复。` : undefined;
   const goal = s.goals[0];
   const f = s.facts;
   const target = f.rwLocation === 'hypothesis' ? goal?.hypotheses.find(h => h.name === f.rwHypothesis)?.type : goal?.type;
@@ -91,10 +102,14 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
     if (f.goalPenultimateForm === 'Inter.inter') copy.member = '交集要求同时属于两个集合。只给出一边的证据还缺另一边。';
     if (f.goalPenultimateForm === 'SDiff.sdiff') copy.member = '要属于差集，需要证明它在左边的集合里，并且不在右边的集合里。';
   }
+  if (variant === 'complement') copy.member = '属于补集，就是不属于原集合。检查手里有没有这个否定条件。';
+  if (variant === 'setOf') copy.member = '把目标中的元素代入竖线右边的条件，再证明这个条件。';
+  if (variant === 'everyIndex') copy.indexed = '要属于大交集，需要证明对每个下标都成立。';
+  if (variant === 'range') copy.image = '找一个输入，让它的输出等于目标元素。';
   if (issue === 'iff' && f.goalHead !== 'Iff') copy.iff = '核对已有条件在等价式的哪一侧。从左推右用 mp，从右推左用 mpr。';
   if (issue === 'pair' && f.goalHead !== 'And') copy.pair = '已有的合取包含两份证据。用 .1 取左边，用 .2 取右边。';
   if (issue === 'order' && f.goalLastForm === 'HPow.hPow') copy.order = '先检查右侧的幂次。如果它是实数的平方，就可以直接用平方非负。';
-  const info: DebugInfo = { title:errors[issue], why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
+  const info: DebugInfo = { issue, variant, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
   if (f.stateSelection === 'after-unsolved' && goal) {
     info.title = '继续证明剩余目标';
     if (prefs.plain && issue !== 'pending') info.why = '保留上一步。' + info.why;
@@ -104,13 +119,31 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
   return info;
 }
 
-export function recommended(checks: HintViewModel['checks']) {
-  return checks?.filter(c => c.status === 'accepted' && (c.closed || (c.changed && c.remainingGoals.length))
+export function rankedRepairs(checks: HintViewModel['checks']) {
+  return (checks ?? []).filter(c => c.status === 'accepted' && (c.closed || (c.changed && c.remainingGoals.length))
     && !c.code.includes('fail_if_success') && !/\b(sorry|admit)\b/.test(c.code))
     .sort((a,b) => {
       if (a.closed !== b.closed) return Number(b.closed)-Number(a.closed);
       // Prefer the first verified, goal-specific template over shorter automation.
       const rank = (id:string) => id === 'rw_sibling' ? 2 : id.startsWith('mil.') ? 1 : 0;
       return rank(b.candidate)-rank(a.candidate) || (rank(a.candidate) ? 0 : a.code.length-b.code.length);
-    })[0];
+    });
+}
+
+export function recommended(checks: HintViewModel['checks']) {
+  return rankedRepairs(checks)[0];
+}
+
+// Only compare complete solutions for this goal. A probe can change the
+// target by making it harder, so a changed state alone is not enough.
+export function alternatives(ranked: ReturnType<typeof rankedRepairs>) {
+  const [best,...rest] = ranked;
+  if (!best?.closed || best.block) return [];
+  const seen = new Set([best.code.trim()]);
+  return rest.filter(c=>{
+    if (!c.closed || c.block || c.remainingGoals.length || /[\r\n]/.test(c.code) ||
+        !c.code.trim() || c.code.length > 2000 || seen.has(c.code.trim())) return false;
+    seen.add(c.code.trim());
+    return true;
+  }).slice(0,2);
 }

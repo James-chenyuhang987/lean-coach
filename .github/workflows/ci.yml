@@ -28,7 +28,7 @@ jobs:
       - run: npm run test:course
         env:
           LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
-      - run: npm run test:mil
+      - run: npm run test:drills && npm run test:mil
         env:
           LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
       - name: Verify Lean RPC state and diagnostic edge cases
