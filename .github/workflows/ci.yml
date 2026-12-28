@@ -1,0 +1,39 @@
+name: Lean Coach checks
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check && npm test && npm run build
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
+        with:
+          lake-package-directory: tests/project
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          use-mathlib-cache: "true"
+      - run: npm run test:lean
+        env:
+          LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
+      - run: npm run test:course
+        env:
+          LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
+      - name: Verify Lean RPC state and diagnostic edge cases
+        working-directory: lean
+        run: |
+          lake build
+          python3 smoke.py "$LEAN_COACH_PROJECT"
+          python3 edge_cases.py "$LEAN_COACH_PROJECT"
+        env:
+          LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
+      - run: npm run package

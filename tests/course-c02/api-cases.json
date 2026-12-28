@@ -1,0 +1,491 @@
+[
+  {
+    "id": "mul_comm",
+    "context": "(R : Type*) [CommRing R] (a b c : R)",
+    "term": "mul_comm a b",
+    "lhs": "a * b",
+    "rhs": "b * a",
+    "partialTerm": "@mul_comm R _",
+    "usesCourseDefinitions": false,
+    "structure": "commring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "mul_assoc",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "mul_assoc a b c",
+    "lhs": "a * b * c",
+    "rhs": "a * (b * c)",
+    "partialTerm": "@mul_assoc R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      },
+      {
+        "id": "Group",
+        "context": "(R : Type*) [Group R] (a b c : R)"
+      }
+    ]
+  },
+  {
+    "id": "mul_add",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "mul_add a b c",
+    "lhs": "a * (b + c)",
+    "rhs": "a * b + a * c",
+    "partialTerm": "@mul_add R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "add_mul",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "add_mul a b c",
+    "lhs": "(a + b) * c",
+    "rhs": "a * c + b * c",
+    "partialTerm": "@add_mul R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      },
+      {
+        "id": "Nat",
+        "context": "(a b c : ℕ)"
+      }
+    ]
+  },
+  {
+    "id": "add_assoc",
+    "context": "(R : Type*) [AddGroup R] (a b c : R)",
+    "term": "add_assoc a b c",
+    "lhs": "a + b + c",
+    "rhs": "a + (b + c)",
+    "partialTerm": "@add_assoc R _",
+    "usesCourseDefinitions": false,
+    "structure": "addgroup",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      },
+      {
+        "id": "Ring",
+        "context": "(R : Type*) [Ring R] (a b c : R)"
+      }
+    ]
+  },
+  {
+    "id": "two_mul",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "two_mul a",
+    "lhs": "2 * a",
+    "rhs": "a + a",
+    "partialTerm": "@two_mul R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "pow_two",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "pow_two a",
+    "lhs": "a ^ 2",
+    "rhs": "a * a",
+    "partialTerm": "@pow_two R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "mul_sub",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "mul_sub a b c",
+    "lhs": "a * (b - c)",
+    "rhs": "a * b - a * c",
+    "partialTerm": "@mul_sub R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "add_sub",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "add_sub a b c",
+    "lhs": "a + (b - c)",
+    "rhs": "a + b - c",
+    "partialTerm": "@add_sub R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "sub_sub",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "sub_sub a b c",
+    "lhs": "a - b - c",
+    "rhs": "a - (b + c)",
+    "partialTerm": "@sub_sub R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "add_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "add_zero a",
+    "lhs": "a + 0",
+    "rhs": "a",
+    "partialTerm": "@add_zero R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "sub_self",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "sub_self a",
+    "lhs": "a - a",
+    "rhs": "0",
+    "partialTerm": "@sub_self R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": [
+      {
+        "id": "Real",
+        "context": "(a b c : ℝ)"
+      }
+    ]
+  },
+  {
+    "id": "add_comm",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "add_comm a b",
+    "lhs": "a + b",
+    "rhs": "b + a",
+    "partialTerm": "@add_comm R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "zero_add",
+    "context": "(R : Type*) [AddGroup R] (a b c : R)",
+    "term": "zero_add a",
+    "lhs": "0 + a",
+    "rhs": "a",
+    "partialTerm": "@zero_add R _",
+    "usesCourseDefinitions": false,
+    "structure": "addgroup",
+    "instanceContexts": [
+      {
+        "id": "Ring",
+        "context": "(R : Type*) [Ring R] (a b c : R)"
+      }
+    ]
+  },
+  {
+    "id": "neg_add_cancel",
+    "context": "(R : Type*) [AddGroup R] (a b c : R)",
+    "term": "neg_add_cancel a",
+    "lhs": "-a + a",
+    "rhs": "0",
+    "partialTerm": "@neg_add_cancel R _",
+    "usesCourseDefinitions": false,
+    "structure": "addgroup",
+    "instanceContexts": [
+      {
+        "id": "Ring",
+        "context": "(R : Type*) [Ring R] (a b c : R)"
+      }
+    ]
+  },
+  {
+    "id": "mul_one",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "mul_one a",
+    "lhs": "a * 1",
+    "rhs": "a",
+    "partialTerm": "@mul_one R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "one_mul",
+    "context": "(R : Type*) [Group R] (a b c : R)",
+    "term": "one_mul a",
+    "lhs": "1 * a",
+    "rhs": "a",
+    "partialTerm": "@one_mul R _",
+    "usesCourseDefinitions": false,
+    "structure": "group",
+    "instanceContexts": []
+  },
+  {
+    "id": "sub_eq_add_neg",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "sub_eq_add_neg a b",
+    "lhs": "a - b",
+    "rhs": "a + -b",
+    "partialTerm": "@sub_eq_add_neg R _",
+    "usesCourseDefinitions": false,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "inv_mul_cancel",
+    "context": "(R : Type*) [Group R] (a b c : R)",
+    "term": "inv_mul_cancel a",
+    "lhs": "a⁻¹ * a",
+    "rhs": "1",
+    "partialTerm": "@inv_mul_cancel R _",
+    "usesCourseDefinitions": false,
+    "structure": "group",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.add_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.add_zero a",
+    "lhs": "a + 0",
+    "rhs": "a",
+    "partialTerm": "@MyRing.add_zero R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.add_neg_cancel",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.add_neg_cancel a",
+    "lhs": "a + -a",
+    "rhs": "0",
+    "partialTerm": "@MyRing.add_neg_cancel R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.neg_add_cancel_left",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.neg_add_cancel_left a b",
+    "lhs": "-a + (a + b)",
+    "rhs": "b",
+    "partialTerm": "@MyRing.neg_add_cancel_left R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.add_neg_cancel_right",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.add_neg_cancel_right a b",
+    "lhs": "a + b + -b",
+    "rhs": "a",
+    "partialTerm": "@MyRing.add_neg_cancel_right R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.add_left_cancel",
+    "context": "(R : Type*) [Ring R] (a b c : R) (h : a + b = a + c)",
+    "term": "MyRing.add_left_cancel h",
+    "lhs": "b",
+    "rhs": "c",
+    "partialTerm": "@MyRing.add_left_cancel R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring_left",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.add_right_cancel",
+    "context": "(R : Type*) [Ring R] (a b c : R) (h : a + b = c + b)",
+    "term": "MyRing.add_right_cancel h",
+    "lhs": "a",
+    "rhs": "c",
+    "partialTerm": "@MyRing.add_right_cancel R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring_right",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.mul_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.mul_zero a",
+    "lhs": "a * 0",
+    "rhs": "0",
+    "partialTerm": "@MyRing.mul_zero R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.zero_mul",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.zero_mul a",
+    "lhs": "0 * a",
+    "rhs": "0",
+    "partialTerm": "@MyRing.zero_mul R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.neg_eq_of_add_eq_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R) (h : a + b = 0)",
+    "term": "MyRing.neg_eq_of_add_eq_zero h",
+    "lhs": "-a",
+    "rhs": "b",
+    "partialTerm": "@MyRing.neg_eq_of_add_eq_zero R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring_zero",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.eq_neg_of_add_eq_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R) (h : a + b = 0)",
+    "term": "MyRing.eq_neg_of_add_eq_zero h",
+    "lhs": "a",
+    "rhs": "-b",
+    "partialTerm": "@MyRing.eq_neg_of_add_eq_zero R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring_zero",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.neg_zero",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.neg_zero (R := R)",
+    "lhs": "(-0 : R)",
+    "rhs": "0",
+    "partialTerm": "@MyRing.neg_zero R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.neg_neg",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.neg_neg a",
+    "lhs": "- -a",
+    "rhs": "a",
+    "partialTerm": "@MyRing.neg_neg R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.self_sub",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.self_sub a",
+    "lhs": "a - a",
+    "rhs": "0",
+    "partialTerm": "@MyRing.self_sub R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.one_add_one_eq_two",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.one_add_one_eq_two (R := R)",
+    "lhs": "(1 : R) + 1",
+    "rhs": "2",
+    "partialTerm": "@MyRing.one_add_one_eq_two R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyRing.two_mul",
+    "context": "(R : Type*) [Ring R] (a b c : R)",
+    "term": "MyRing.two_mul a",
+    "lhs": "2 * a",
+    "rhs": "a + a",
+    "partialTerm": "@MyRing.two_mul R _",
+    "usesCourseDefinitions": true,
+    "structure": "ring",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyGroup.mul_inv_cancel",
+    "context": "(R : Type*) [Group R] (a b c : R)",
+    "term": "MyGroup.mul_inv_cancel a",
+    "lhs": "a * a⁻¹",
+    "rhs": "1",
+    "partialTerm": "@MyGroup.mul_inv_cancel R _",
+    "usesCourseDefinitions": true,
+    "structure": "group",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyGroup.mul_one",
+    "context": "(R : Type*) [Group R] (a b c : R)",
+    "term": "MyGroup.mul_one a",
+    "lhs": "a * 1",
+    "rhs": "a",
+    "partialTerm": "@MyGroup.mul_one R _",
+    "usesCourseDefinitions": true,
+    "structure": "group",
+    "instanceContexts": []
+  },
+  {
+    "id": "MyGroup.mul_inv_rev",
+    "context": "(R : Type*) [Group R] (a b c : R)",
+    "term": "MyGroup.mul_inv_rev a b",
+    "lhs": "(a * b)⁻¹",
+    "rhs": "b⁻¹ * a⁻¹",
+    "partialTerm": "@MyGroup.mul_inv_rev R _",
+    "usesCourseDefinitions": true,
+    "structure": "group",
+    "instanceContexts": []
+  }
+]

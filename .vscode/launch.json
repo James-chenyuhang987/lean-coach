@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "name": "运行 Lean Coach",
+    "type": "extensionHost",
+    "request": "launch",
+    "args": [
+      "--extensionDevelopmentPath=${workspaceFolder}",
+      "${workspaceFolder}/.cache/launch/Lean Coach.code-workspace"
+    ],
+    "env": { "LEAN_COACH_OPEN_PREPARED_DEMO": "1" },
+    "outFiles": ["${workspaceFolder}/dist/**/*.js"],
+    "preLaunchTask": "npm: start:prepare"
+  }]
+}

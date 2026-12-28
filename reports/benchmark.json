@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-11-18T12:52:33.247Z",
+  "platform": "darwin/arm64",
+  "toolchain": "4.30.0",
+  "coldMs": {
+    "n": 3,
+    "p50": 5370,
+    "p95": 5371,
+    "min": 5333,
+    "max": 5371
+  },
+  "warmSnapshotMs": {
+    "n": 27,
+    "p50": 209,
+    "p95": 210,
+    "min": 204,
+    "max": 210
+  },
+  "candidateMs": {
+    "n": 210,
+    "p50": 1,
+    "p95": 3,
+    "min": 0,
+    "max": 16
+  },
+  "endToEndMs": {
+    "n": 30,
+    "p50": 221,
+    "p95": 5383,
+    "min": 216,
+    "max": 5385
+  },
+  "experiments": 210,
+  "timeouts": 0,
+  "timeoutRate": 0,
+  "note": "同一机器的简单 Mathlib 改写样例；cold指新服务启动，磁盘与辅助模块缓存已存在。不代表所有课程文件。"
+}

@@ -1,0 +1,116 @@
+# Algebra tactics are evidence-producing operations, never theorem boxes.
+- id: algebra.identities
+  family: algebra_failure
+  diagnosis: 使用当前环境中的基本恒等式可以完成目标。
+  trigger: {}
+  evidence_required:
+    - candidate: algebra_simp
+      status: accepted
+      closed: true
+  hints:
+    L1: 检查两边是否还含有单位元、零元、相反数或互逆运算。
+    L2: 当前操作未完成证明；定义计算与使用代数恒等式并不是相同的检查。
+    L3: Lean 已确认当前环境的基本化简规则足够；对照两侧哪些恒等运算可以消去。
+  next_steps:
+    L1: 在两边分别找出加零、乘一、相反数或互逆的部分，标出哪些运算没有改变结果。
+    L2: 在纸上消去这些基本恒等运算，再对照两边还剩哪些表达式。
+    L3: 让证明使用这些基本恒等关系来化简，检查目标是否消失；回顾具体消去了哪一部分。
+  tests:
+    positive: tests/fixtures/algebra.identities.positive.lean
+    negative: tests/fixtures/algebra.identities.negative.lean
+- id: algebra.numeric_normalization
+  family: algebra_failure
+  diagnosis: 当前目标可通过数值规范化确认。
+  trigger: {}
+  evidence_required:
+    - candidate: algebra_numeric
+      status: accepted
+      closed: true
+    - candidate: algebra_simp
+      closed: false
+  hints:
+    L1: 查看数值常量与它们所在的类型，区分符号变量和确定的数值。
+    L2: 当前操作未完成证明；对数值进行规范化的实验可以完成。
+    L3: Lean 已确认只需处理当前类型中的数值计算；先分别比较两侧常量的值。
+  next_steps:
+    L1: 找出不含变量、可以直接计算的部分，同时查看这些数字所属的类型。
+    L2: 按当前数值类型的运算规则分别计算两侧常量，保留无法直接计算的变量部分。
+    L3: 选择处理这些确定数值计算的证明方式，再比较 Lean 的检查结果与你手算的结果。
+  tests:
+    positive: tests/fixtures/algebra.numeric_normalization.positive.lean
+    negative: tests/fixtures/algebra.numeric_normalization.negative.lean
+- id: algebra.ring_identity
+  family: algebra_failure
+  diagnosis: 当前类型的环运算规则足以验证这个恒等式。
+  trigger: {}
+  evidence_required:
+    - candidate: algebra_ring
+      status: accepted
+      closed: true
+    - candidate: algebra_simp
+      closed: false
+    - candidate: algebra_numeric
+      closed: false
+  hints:
+    L1: 比较两边的乘积、和、差与幂，观察展开后可以归并的项。
+    L2: 当前操作未完成证明；按当前类型允许的代数规则展开和归并的实验可以完成。
+    L3: Lean 已在原有类型假设下验证两边的代数恒等性；分配展开后对照同类项，没有交换条件时保持乘法次序。
+  next_steps:
+    L1: 先在一边找到需要展开的括号或幂，写出它包含的乘积与加减项。
+    L2: 在纸上展开并合并同类项，对照两边；类型未提供交换条件时保持每个乘积的因子顺序。
+    L3: 按当前类型的代数规则整理表达式，检查两边是否得到相同形式，再让 Lean 核验。
+  tests:
+    positive: tests/fixtures/algebra.ring_identity.positive.lean
+    negative: tests/fixtures/algebra.ring_identity.negative.lean
+- id: algebra.group_identity
+  family: algebra_failure
+  diagnosis: 当前类型的群运算规则足以验证这个恒等式。
+  trigger: {}
+  evidence_required:
+    - candidate: algebra_group
+      status: accepted
+      closed: true
+    - candidate: algebra_simp
+      closed: false
+    - candidate: algebra_numeric
+      closed: false
+    - candidate: algebra_ring
+      closed: false
+  hints:
+    L1: 检查每个因子与其逆元的先后位置，以及括号把哪些部分连在一起。
+    L2: 当前操作未完成证明；群运算的结合与逆元规则可以继续整理。
+    L3: Lean 已在原有群假设下确认两边相等；保持因子次序，寻找能相邻消去的逆元对。
+  next_steps:
+    L1: 按原顺序读出各个因子和逆元，找到可能互相抵消、但被括号隔开的部分。
+    L2: 在纸上只调整结合方式，让可抵消的因子成为相邻的一组，不交换因子的先后顺序。
+    L3: 用结合与逆元关系逐步消去这些相邻部分，检查剩余表达式是否与另一边一致。
+  tests:
+    positive: tests/fixtures/algebra.group_identity.positive.lean
+    negative: tests/fixtures/algebra.group_identity.negative.lean
+- id: algebra.local_context
+  family: algebra_failure
+  diagnosis: 使用已有局部事实后，代数检查能够完成目标。
+  trigger: {}
+  evidence_required:
+    - candidate: algebra_context
+      status: accepted
+      closed: true
+    - candidate: algebra_simp
+      closed: false
+    - candidate: algebra_numeric
+      closed: false
+    - candidate: algebra_ring
+      closed: false
+    - candidate: algebra_group
+      closed: false
+  hints:
+    L1: 将目标中的子项与上下文里的等式逐一对照，看看哪些变量之间已有联系。
+    L2: 单独整理目标未完成证明，加入已有局部事实的对照实验可以完成。
+    L3: Lean 已确认已有假设足够；先利用这些等式连接目标里的表达式，再进行代数整理。
+  next_steps:
+    L1: 找出已知等式中与目标重复出现的表达式，指出它们各自约束了目标的哪一部分。
+    L2: 在纸上先使用这些等式替换相关部分，再检查还剩哪些代数运算需要整理。
+    L3: 让证明先使用这些局部事实，再整理剩余运算；检查每次替换是否把目标带向另一边。
+  tests:
+    positive: tests/fixtures/algebra.local_context.positive.lean
+    negative: tests/fixtures/algebra.local_context.negative.lean

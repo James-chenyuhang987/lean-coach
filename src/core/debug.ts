@@ -1,0 +1,90 @@
+import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
+
+export const errors = {
+  direction: '改写方向相反', side: '运算两侧不匹配', pattern: '改写找不到对应项',
+  equality: '改写依据不成立', premise: '缺少参数或前提', converse: '推理方向相反',
+  mismatch: '类型不匹配', pending: '还有目标', simplify: '简化未完成', induction: '归纳卡住',
+  algebra: '代数运算未完成', name: '找不到名称', syntax: '语法错误', other: '其他报错'
+};
+export type Issue = keyof typeof errors;
+export const topics = ['exact','apply','rw','intro','simp','induction','其他'] as const;
+export type Topic = typeof topics[number];
+export interface Entry { key: string; topic: Topic; issue: Issue; at: number; fixed: boolean }
+export const defaults = { enabled:true, plain:true, visual:true, recall:true, reveal:true };
+export type Preferences = typeof defaults;
+export interface Memory { rows: Entry[]; prefs: Preferences }
+export interface DebugInfo {
+  title: string; why: string; compare?: [string, string, string, string]; recall?: string; prefs: Preferences;
+}
+
+export function classifyIssue(s: AnalysisSnapshot, d?: Diagnosis): Issue {
+  const rule = d?.rule?.id;
+  if (d?.inputIssue === 'rewrite_non_equality') return 'equality';
+  if (d?.inputIssue === 'implication_converse') return 'converse';
+  if (rule === 'term.missing_arguments') return 'premise';
+  if (rule === 'rw.reverse_direction' || d?.verifiedRepair === 'rw_reverse_rhs') return 'direction';
+  if (['rw.orientation_mismatch','rw.identity_side','rw.distributive_side'].includes(rule ?? '')) return 'side';
+  if (d?.signature.family === 'induction_weak_hypothesis') return 'induction';
+  if (d?.signature.family === 'simp_unsolved_goals') return 'simplify';
+  if (d?.signature.family === 'algebra_failure') return 'algebra';
+  if (/^Unknown (identifier|constant|tactic)/i.test(s.diagnostic.message)) return 'name';
+  if (/^unexpected /i.test(s.diagnostic.message)) return 'syntax';
+  if (s.facts.diagnosticKind === 'unsolved_goals') return 'pending';
+  if (d?.signature.family === 'rw_failure' || String(s.facts.diagnosticKind).startsWith('rw_')) return 'pattern';
+  if (s.facts.diagnosticKind === 'type_mismatch') return 'mismatch';
+  return 'other';
+}
+
+export const month = 30 * 86400000;
+export function recent(rows: Entry[], now = Date.now()) {
+  return rows.filter(r => now - r.at < month).slice(-300);
+}
+export function record(memory: Memory, key: string, snapshot: AnalysisSnapshot, diagnosis?: Diagnosis, now = Date.now()) {
+  if (!memory.prefs.enabled || snapshot.diagnostic.severity !== 1 || (snapshot.facts.hasDiagnostic === false && !snapshot.facts.hasCurrentDiagnostic)) return;
+  memory.rows = recent(memory.rows, now);
+  const existing = memory.rows.find(r => r.key === key && !r.fixed);
+  if (existing) return existing;
+  const kind = snapshot.facts.tacticKind;
+  const topic = topics.find(t => t === kind) ?? (['nth_rw','erw'].includes(String(kind)) ? 'rw' : '其他');
+  const row: Entry = { key, topic, issue: classifyIssue(snapshot, diagnosis), at:now, fixed:false };
+  memory.rows = memory.rows.slice(-299).concat(row);
+  return row;
+}
+
+export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory: Memory, entry?: Entry): DebugInfo {
+  const issue = classifyIssue(s, d);
+  const prefs = memory.prefs;
+  const prior = prefs.recall && prefs.enabled ? recent(memory.rows).filter(r => r !== entry && r.issue === issue) : [];
+  const recall = prior.length && issue !== 'other' ? `近 30 天还遇到过 ${prior.length} 次「${errors[issue]}」，其中 ${prior.filter(r=>r.fixed).length} 次已确认修复。` : undefined;
+  const goal = s.goals[0];
+  const f = s.facts;
+  const target = f.rwLocation === 'hypothesis' ? goal?.hypotheses.find(h => h.name === f.rwHypothesis)?.type : goal?.type;
+  const pattern = typeof f.rwPattern === 'string' ? f.rwPattern : undefined;
+  const actual = typeof f.subjectType === 'string' ? f.subjectType : undefined;
+  const copy: Record<Issue,string> = {
+    side:'规则和式子的左右位置对不上。检查零、单位元或括号在哪一侧。',
+    pattern: '这条规则找不到能直接替换的部分。检查括号、参数和改写位置。',
+    direction: '你写的方向找不到对应项。加上或去掉 ←，让等式反过来用。',
+    equality:'方括号里的内容没有说明哪两边相等。换成一条等式或等价关系。',
+    premise:'你交给 Lean 的是一条规则，还要补上它需要的条件。',
+    converse:'知道从 A 可以推出 B，仍然需要另一条依据才能从 B 推出 A。',
+    mismatch:'这一步给出的内容和当前目标要求的类型对不上。',
+    pending:'上一步执行完了。保留它，在下一行继续证明剩下的目标。',
+    simplify:'现有的简化规则没能完成证明。检查剩余目标里还有什么没有展开。',
+    induction:'当前分支还没有证完。对照归纳假设和目标，看看哪些参数发生了变化。',
+    algebra:'这条运算指令没能完成当前等式或不等式的证明。',
+    name:'Lean 在这里找不到这个名字。检查拼写、作用范围和导入。',
+    syntax:'Lean 没读懂这一行。先检查红线前面的括号和符号。',
+    other:'还无法确定具体原因。展开 Lean 报错，先检查它标出的位置。'
+  };
+  const info: DebugInfo = { title:errors[issue], why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
+  if (prefs.visual && pattern && target) info.compare = ['要找',pattern,f.rwLocation === 'hypothesis' ? String(f.rwHypothesis) : '当前目标',target];
+  else if (prefs.visual && actual && goal) info.compare = ['实际给出',actual,'需要',goal.type];
+  return info;
+}
+
+export function recommended(checks: HintViewModel['checks']) {
+  return checks?.filter(c => c.status === 'accepted' && (c.closed || (c.changed && c.remainingGoals.length))
+    && !c.code.includes('fail_if_success') && !/\b(sorry|admit)\b/.test(c.code))
+    .sort((a,b) => Number(b.closed)-Number(a.closed) || Number(b.candidate === 'rw_sibling')-Number(a.candidate === 'rw_sibling') || a.code.length-b.code.length)[0];
+}

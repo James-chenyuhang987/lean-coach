@@ -1,0 +1,139 @@
+# Lean Coach · Debug
+
+在 VS Code 的 Lean 报错上点 **Coach：为什么错？**。面板会显示出错的指令和本机 Lean 验证过的候选改法。
+
+## 开始使用
+
+安装官方 Lean 4 扩展，打开受信任且能正常编译的本地 Lake 项目。当前版本支持 Lean 4.30.0，需要 elan、项目依赖和 lake-manifest.json。
+
+在 .lean 文件中试试这段代码。最后一行故意把零放在了错误的一侧。
+
+```lean
+import Mathlib.Data.Nat.Basic
+example (a : Nat) : a + 0 = a := by
+  rw [Nat.zero_add]
+```
+
+1. 在最后一行打开 Coach，比较规则要找的项和目标。
+2. 展开 **为什么会报错？** 查看本地解释。模型服务可选。
+3. 对于可安全定位的单行候选，点 **应用修改** 写回编辑器，支持撤销。整条证明以复查结果为准。
+4. 想自己验证其他写法时，展开 **试一步**。工程师模式可查看候选实验记录。
+
+![Debug 检查与应用修改](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Debug%E7%A4%BA%E4%BE%8B.png)
+
+## 我的学习记忆
+
+点面板右上方 **我的**，或运行 **Lean Coach：我的学习记忆**。点击思维导图中的知识点或错误可查看近期记录和部分针对性练习。数字表示已确认修复次数与诊断次数。可切换通俗解释、对照、历史关联和推荐改法的显示方式。
+
+当前工作区默认记录学习记忆。统计范围为近 30 天内最新 300 条，只保存错误分类、指令类别、时间、修复状态和去重标识。可暂停、忘记或清空。评估日志单独管理，可通过 leanCoach.logging.enabled 关闭。
+
+![使用示例数据展示的学习记忆](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BF%86%E7%A4%BA%E4%BE%8B.png)
+
+## 可选 AI 解释
+
+默认本地诊断。只有主动请求 AI 时，才会发送附近代码、当前目标和报错。启用对应偏好时还可包含候选改法与同类错误的统计摘要。模型回答仅供参考。请先确认配置的服务适合处理当前项目的代码。
+
+## 本机体验
+
+在 VS Code 扩展菜单选择 **从 VSIX 安装**，选择本地打包生成的 `output/lean-coach-版本号.vsix`。可在「我的」核对版本。[查看更新日志](CHANGELOG.md)
+
+也可双击 [启动 Lean Coach.command](启动%20Lean%20Coach.command) 或运行 `npm start`，打开加载当前源码的扩展开发窗口。默认进入 [Debug.lean](playground/Debug.lean)，优先定位仍保持原写法的题。已经编辑的文件会保留。运行 `npm start -- --demo` 可打开综合示例。
+
+[Debug 面板示例](docs/Debug示例.png) · [学习记忆思维导图示例](docs/学习记忆示例.png)（使用演示统计）
+
+入口默认使用相邻的 `AI4Maths_副本/mathematics_in_lean`。课程目录移动后，可指定：
+
+```sh
+LEAN_COACH_PROJECT='/新的路径/mathematics_in_lean' npm start
+```
+
+本机入口要求已安装 Node.js、VS Code、官方 Lean 4 扩展，以及 Lean 4.30.0 / Mathlib 缓存。若提示缺少开发依赖，先在本项目运行 `npm ci`。入口不自动下载安装这些环境；首次分析加载 Lean / Mathlib 可能需要几十秒。
+
+`playground/` 保存你的练习。启动入口按本机路径加载已有课程依赖，在练习目录中准备 `MIL.Common` 等课程模块。只准备环境可运行 `npm run start:prepare`。在插件源码窗口按 **F5** 也会先执行这一步。
+
+## C02S01–C02S02 课程覆盖
+
+v0.2.0 对这两节正文及配套解答中的 **37 个命名 API** 建立逐项验收：19 个全局引理、15 个 `MyRing` 定理、3 个 `MyGroup` 定理。包括交换、结合、分配、平方、减法、负元、消去、单位元和群逆元；`sub_self` 标记为配套解答中出现的 API。完整名称及出处在 `data/course-c02.json`。
+
+真实 Lean 测试逐项检查名称解析、隐式与类型类参数、完整和部分应用类型、正反向改写、无关目标拒绝，以及 `rw` / `apply` / `exact` 的三层图结构。课程自定义定理在测试副本中真正证明，不使用 `sorry` 充当已验证前提。已有 API 名字通过显示检查后，图中会标出它对应的课程章节。
+
+同时测试 `ℝ`、`ℕ`、`Ring`、`CommRing`、`AddGroup`、`Group`，以及 `rw` 的方向、局部假设、多规则、`nth_rw`、`calc`、`have`、`exact`、`apply`、`rfl`、`ring`、`norm_num`、直接证明项、`#check`、命名空间和章节变量。`calc` / `have` 按内部实际证明状态处理，规范化 tactic 只显示目标结构，不画成引理函数。
+
+“API 已验收”覆盖测试中的名称和具体用法。完整使用、图结构和实际错误规则命中分开统计，见 `reports/course-c02-coverage.md`。遇到证据不足的写法时，Coach 会根据已取得的 Lean 报错提供排查步骤，可手动请求 AI 解释。
+
+## 诊断范围
+
+- `rw_failure`：方向、显式参数、指定出现位置、单位/消去与分配方向、分配及记号展开、运算顺序、左右结合、定义包装、简化器上下文和定义相等，共 14 条规则。
+- `apply_exact_type_mismatch`：未补前提、关系方向、简化后的类型对齐、数值类型转换、严格关系弱化，共 5 条规则。
+- `simp_unsolved_goals`：局部事实、默认简化规则、定义展开、代数规范化、线性算术、可判定命题、全称目标、合取结构，共 8 条规则。
+- `induction_weak_hypothesis`：单参数或联合泛化、提前退回参数、更换归纳变量、两步归纳，共 5 条规则。
+- `algebra_failure`：`rfl` / `ring` / `norm_num` 失败后的基本恒等式、数值、环、群和局部事实对照，共 5 条规则。
+
+规则表示 **实验确认的修复方向**，不声称它是唯一根因。归纳候选必须让原声明通过且证明不依赖 `sorryAx`。正常的 `simp` 中间步骤不会仅因留下目标就被判为错误。
+
+课程的代数、逻辑和归纳文件用于设计测试场景；现有练习中的 `sorry` 不被当作真实错误记录。复合 `rw` 定位其中真正失败的规则；`simp` 将未解决目标关联到实际分支，复杂配置、删除规则和无法安全重放的语法保守退出。首版不覆盖全部 tactic、复杂宏、多个改写位置、所有归纳形式或全部 Mathlib 引理。仅 Lean 4.30.0 是当前兼容基线，其他版本会被明确拒绝。
+
+## 数据与设置
+
+实验在独立 Lean 服务的内存副本中运行；辅助模块及编译产物存放于 VS Code 的插件存储目录。仅点击「应用修改」时写入当前证明。不会修改 `lakefile` 或课程设置。
+
+本地 `sessions.jsonl` 只记录时间、错误族、粗细签名及规则编号、最大提示层数、用时、图是否查看、卡点及证明完成状态，以及实验次数、超时、失败和提示降级次数。源码、候选代码和完整诊断不写入评估日志。命令面板提供 **查看本地日志** 和 **清理本地日志**。
+
+| 设置 | 默认值 |
+| --- | --- |
+| `leanCoach.maxCandidates` | 8 |
+| `leanCoach.candidateTimeoutMs` | 5000 毫秒 |
+| `leanCoach.initializationTimeoutMs` | 60000 毫秒 |
+| `leanCoach.editDebounceMs` | 400 毫秒 |
+| `leanCoach.logging.enabled` | `true` |
+
+每项目串行运行候选。超时、服务异常和旧版本结果不能触发诊断规则；文件或环境变化会取消或使缓存失效。
+
+## 发布与更新
+
+正式扩展 ID 为 `james-chenyuhang987.lean-coach`。旧包 `lean-coach-local.lean-coach` 使用不同的 ID，建议先禁用旧包再安装新版，避免重复注册命令。工作区记忆和密钥按扩展隔离，旧版数据不会自动迁移。
+
+- 商店上架后，用户从扩展视图搜索 `@id:james-chenyuhang987.lean-coach` 安装。商店安装默认自动更新，手动安装 VSIX 默认关闭自动更新。可在扩展菜单中检查 **Auto Update**。详见 [VS Code 更新说明](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_extension-autoupdate)。
+- 本仓库每次分支推送都会排队执行 [发布工作流](https://github.com/James-chenyuhang987/lean-coach/actions/workflows/publish.yml)。测试通过后，生成并校验 VSIX，创建 [GitHub Release](https://github.com/James-chenyuhang987/lean-coach/releases)，再用微软 Trusted Publishing 上传同一份 VSIX。仅提交 PR 或推送标签不会触发发布。推送开发分支也会面向所有用户发布，请留意仓库写入权限。
+- `package.json` 指定基础版本。CI 在已有最高版本标签上自动递增补丁号，除非源码中指定了更高版本。只修改运行器中的版本，不回推自动提交。已发布过的最新提交重跑时复用相同的标签和安装包。
+- 在本地运行 `npm run package:marketplace` 可测试并打包，不执行远程发布。若商店上传失败，先检查工作流日志及微软的受信任发布配置，再对最新工作流选择 **Re-run failed jobs**。策略绑定此仓库、`publish.yml` 和 `marketplace` 环境，无需保存 PAT。
+- 新变更记录在 [更新日志](CHANGELOG.md) 顶部。依赖 Node.js 22 或更高版本。
+
+## 开发与测试
+
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+```
+
+按 F5 可启动扩展开发窗口。真实 Lean 测试使用已有课程项目；可通过环境变量指定路径：
+
+```sh
+export LEAN_COACH_PROJECT='/absolute/path/to/mathematics_in_lean'
+npm run test:lean
+npm run test:course
+npm run test:extension
+npm run generate:samples
+npm run benchmark
+npm run package
+```
+
+若未设置 `LEAN_COACH_PROJECT`，本地脚本默认寻找工作区相邻的 `AI4Maths_副本/mathematics_in_lean`。Extension Host 测试默认使用 macOS 标准 VS Code 安装位置；其他位置可设置 `VSCODE_EXECUTABLE_PATH` 和 `VSCODE_EXTENSIONS_DIR`。测试会建立隔离工作区及用户配置，不修改原课程文件。
+
+`test:lean` 检查全部规则与额外反例，再检查正常简化场景。`test:course` 检查两节全部命名 API、结构和完整工作流，并生成逐项报告。`generate:samples` 先验证四个正确证明，再分别制造失败并检查预期报错位置；这些样本始终标记为合成数据。`benchmark` 输出冷启动、暖状态检查、候选实验和端到端耗时，具体测量见 `reports/`。
+
+Lean 元程序还有独立的 RPC 回归：在 `lean/` 执行 `lake build`，再执行 `python3 smoke.py "$LEAN_COACH_PROJECT"` 和 `python3 edge_cases.py "$LEAN_COACH_PROJECT"`。后者检查复合改写、实际应用类型、分支诊断和简化参数等边界；均在内存副本中运行。
+
+汇总本地日志：
+
+```sh
+npm run summarize -- /absolute/path/to/sessions.jsonl
+```
+
+代码结构：`src/lean` 管理隔离服务与源位置映射，`lean/LeanCoachTools.lean` 提供真实元编程数据，`src/core` 实现规则、提示过滤及日志，`src/ui` 渲染界面，`rules/` 保存经过验证的 YAML 规则。
+
+工程测试验证指定场景及流程。真实学生的诊断准确率和长期学习效果需要另外评估。
+
+实测结果见 `reports/validation.md`。

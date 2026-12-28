@@ -1,0 +1,944 @@
+{
+  "timestamp": "2026-12-28T11:46:30.887Z",
+  "version": "0.2.0",
+  "toolchain": "4.30.0",
+  "sections": [
+    "C02S01",
+    "C02S02"
+  ],
+  "checkedSourceHashes": [
+    "MIL/C02_Basics/S01_Calculating.lean",
+    "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+    "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+    "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean"
+  ],
+  "filter": null,
+  "totals": {
+    "apis": {
+      "passed": 37,
+      "total": 37
+    },
+    "structures": {
+      "passed": 6,
+      "total": 6
+    },
+    "workflows": {
+      "passed": 13,
+      "total": 13
+    },
+    "actualReverseDiagnosis": {
+      "term.reversed_relation": 37
+    }
+  },
+  "apis": [
+    {
+      "id": "mul_comm",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * b = b * a",
+      "partialType": "∀ (a b : R), a * b = b * a",
+      "actualSignature": "∀ {G : Type ?u.327} [inst : CommMagma G] (a b : G), a * b = b * a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 9887
+    },
+    {
+      "id": "mul_assoc",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "context-Group",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * b * c = a * (b * c)",
+      "partialType": "∀ (a b c : R), a * b * c = a * (b * c)",
+      "actualSignature": "∀ {G : Type ?u.526} [inst : Semigroup G] (a b c : G), a * b * c = a * (b * c)",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2200
+    },
+    {
+      "id": "mul_add",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * (b + c) = a * b + a * c",
+      "partialType": "∀ [inst : Add R] [LeftDistribClass R] (a b c : R), a * (b + c) = a * b + a * c",
+      "actualSignature": "∀ {R : Type ?u.1033} [inst : Mul R] [inst_1 : Add R] [LeftDistribClass R] (a b c : R), a * (b + c) = a * b + a * c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2667
+    },
+    {
+      "id": "add_mul",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "context-Nat",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "(a + b) * c = a * c + b * c",
+      "partialType": "∀ [inst : Add R] [RightDistribClass R] (a b c : R), (a + b) * c = a * c + b * c",
+      "actualSignature": "∀ {R : Type ?u.1033} [inst : Mul R] [inst_1 : Add R] [RightDistribClass R] (a b c : R), (a + b) * c = a * c + b * c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2228
+    },
+    {
+      "id": "add_assoc",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "context-Ring",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + b + c = a + (b + c)",
+      "partialType": "∀ (a b c : R), a + b + c = a + (b + c)",
+      "actualSignature": "∀ {G : Type ?u.1562} [inst : AddSemigroup G] (a b c : G), a + b + c = a + (b + c)",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2207
+    },
+    {
+      "id": "two_mul",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "2 * a = a + a",
+      "partialType": "∀ (n : R), 2 * n = n + n",
+      "actualSignature": "∀ {α : Type ?u.814} [inst : NonAssocSemiring α] (n : α), 2 * n = n + n",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2028
+    },
+    {
+      "id": "pow_two",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a ^ 2 = a * a",
+      "partialType": "∀ (a : R), a ^ 2 = a * a",
+      "actualSignature": "∀ {M : Type ?u.986} [inst : Monoid M] (a : M), a ^ 2 = a * a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2020
+    },
+    {
+      "id": "mul_sub",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * (b - c) = a * b - a * c",
+      "partialType": "∀ (a b c : R), a * (b - c) = a * b - a * c",
+      "actualSignature": "∀ {α : Type ?u.590} [inst : NonUnitalNonAssocRing α] (a b c : α), a * (b - c) = a * b - a * c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2032
+    },
+    {
+      "id": "add_sub",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + (b - c) = a + b - c",
+      "partialType": "∀ (a b c : R), a + (b - c) = a + b - c",
+      "actualSignature": "∀ {G : Type ?u.473} [inst : SubNegMonoid G] (a b c : G), a + (b - c) = a + b - c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2020
+    },
+    {
+      "id": "sub_sub",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a - b - c = a - (b + c)",
+      "partialType": "∀ (a b c : R), a - b - c = a - (b + c)",
+      "actualSignature": "∀ {α : Type ?u.474} [inst : SubtractionCommMonoid α] (a b c : α), a - b - c = a - (b + c)",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1994
+    },
+    {
+      "id": "add_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + 0 = a",
+      "partialType": "∀ (a : R), a + 0 = a",
+      "actualSignature": "∀ {M : Type ?u.529} [inst : AddZeroClass M] (a : M), a + 0 = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1983
+    },
+    {
+      "id": "sub_self",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Real",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a - a = 0",
+      "partialType": "∀ (a : R), a - a = 0",
+      "actualSignature": "∀ {G : Type ?u.303} [inst : AddGroup G] (a : G), a - a = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1986
+    },
+    {
+      "id": "add_comm",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + b = b + a",
+      "partialType": "∀ (a b : R), a + b = b + a",
+      "actualSignature": "∀ {G : Type ?u.504} [inst : AddCommMagma G] (a b : G), a + b = b + a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1844
+    },
+    {
+      "id": "zero_add",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Ring",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "0 + a = a",
+      "partialType": "∀ (a : R), 0 + a = a",
+      "actualSignature": "∀ {M : Type ?u.2032} [inst : AddZeroClass M] (a : M), 0 + a = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2010
+    },
+    {
+      "id": "neg_add_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "context-Ring",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "-a + a = 0",
+      "partialType": "∀ (a : R), -a + a = 0",
+      "actualSignature": "∀ {G : Type ?u.2080} [inst : AddGroup G] (a : G), -a + a = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1980
+    },
+    {
+      "id": "mul_one",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * 1 = a",
+      "partialType": "∀ (a : R), a * 1 = a",
+      "actualSignature": "∀ {M : Type ?u.525} [inst : MulOneClass M] (a : M), a * 1 = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1787
+    },
+    {
+      "id": "one_mul",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "1 * a = a",
+      "partialType": "∀ (a : R), 1 * a = a",
+      "actualSignature": "∀ {M : Type ?u.1815} [inst : MulOneClass M] (a : M), 1 * a = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1808
+    },
+    {
+      "id": "sub_eq_add_neg",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a - b = a + -b",
+      "partialType": "∀ (a b : R), a - b = a + -b",
+      "actualSignature": "∀ {G : Type ?u.494} [inst : SubNegMonoid G] (a b : G), a - b = a + -b",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1787
+    },
+    {
+      "id": "inv_mul_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a⁻¹ * a = 1",
+      "partialType": "∀ (a : R), a⁻¹ * a = 1",
+      "actualSignature": "∀ {G : Type ?u.1603} [inst : Group G] (a : G), a⁻¹ * a = 1",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1768
+    },
+    {
+      "id": "MyRing.add_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + 0 = a",
+      "partialType": "∀ (a : R), a + 0 = a",
+      "actualSignature": "∀ {R : Type ?u.11012} [inst : Ring R] (a : R), a + 0 = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2000
+    },
+    {
+      "id": "MyRing.add_neg_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + -a = 0",
+      "partialType": "∀ (a : R), a + -a = 0",
+      "actualSignature": "∀ {R : Type ?u.11052} [inst : Ring R] (a : R), a + -a = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2012
+    },
+    {
+      "id": "MyRing.neg_add_cancel_left",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "-a + (a + b) = b",
+      "partialType": "∀ (a b : R), -a + (a + b) = b",
+      "actualSignature": "∀ {R : Type ?u.10898} [inst : Ring R] (a b : R), -a + (a + b) = b",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2002
+    },
+    {
+      "id": "MyRing.add_neg_cancel_right",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a + b + -b = a",
+      "partialType": "∀ (a b : R), a + b + -b = a",
+      "actualSignature": "∀ {R : Type ?u.10898} [inst : Ring R] (a b : R), a + b + -b = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1993
+    },
+    {
+      "id": "MyRing.add_left_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "b = c",
+      "partialType": "∀ {a b c : R}, a + b = a + c → b = c",
+      "actualSignature": "∀ {R : Type ?u.11060} [inst : Ring R] {a b c : R}, a + b = a + c → b = c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2014
+    },
+    {
+      "id": "MyRing.add_right_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a = c",
+      "partialType": "∀ {a b c : R}, a + b = c + b → a = c",
+      "actualSignature": "∀ {R : Type ?u.11060} [inst : Ring R] {a b c : R}, a + b = c + b → a = c",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2017
+    },
+    {
+      "id": "MyRing.mul_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * 0 = 0",
+      "partialType": "∀ (a : R), a * 0 = 0",
+      "actualSignature": "∀ {R : Type ?u.11048} [inst : Ring R] (a : R), a * 0 = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1985
+    },
+    {
+      "id": "MyRing.zero_mul",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "0 * a = 0",
+      "partialType": "∀ (a : R), 0 * a = 0",
+      "actualSignature": "∀ {R : Type ?u.11048} [inst : Ring R] (a : R), 0 * a = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2006
+    },
+    {
+      "id": "MyRing.neg_eq_of_add_eq_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "-a = b",
+      "partialType": "∀ {a b : R}, a + b = 0 → -a = b",
+      "actualSignature": "∀ {R : Type ?u.11254} [inst : Ring R] {a b : R}, a + b = 0 → -a = b",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2005
+    },
+    {
+      "id": "MyRing.eq_neg_of_add_eq_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a = -b",
+      "partialType": "∀ {a b : R}, a + b = 0 → a = -b",
+      "actualSignature": "∀ {R : Type ?u.11254} [inst : Ring R] {a b : R}, a + b = 0 → a = -b",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2017
+    },
+    {
+      "id": "MyRing.neg_zero",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "-0 = 0",
+      "partialType": "-0 = 0",
+      "actualSignature": "∀ {R : Type ?u.10797} [inst : Ring R], -0 = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1994
+    },
+    {
+      "id": "MyRing.neg_neg",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "- -a = a",
+      "partialType": "∀ (a : R), - -a = a",
+      "actualSignature": "∀ {R : Type ?u.10601} [inst : Ring R] (a : R), - -a = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1995
+    },
+    {
+      "id": "MyRing.self_sub",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a - a = 0",
+      "partialType": "∀ (a : R), a - a = 0",
+      "actualSignature": "∀ {R : Type ?u.10803} [inst : Ring R] (a : R), a - a = 0",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 1992
+    },
+    {
+      "id": "MyRing.one_add_one_eq_two",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "1 + 1 = 2",
+      "partialType": "1 + 1 = 2",
+      "actualSignature": "∀ {R : Type ?u.10976} [inst : Ring R], 1 + 1 = 2",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2037
+    },
+    {
+      "id": "MyRing.two_mul",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "2 * a = a + a",
+      "partialType": "∀ (a : R), 2 * a = a + a",
+      "actualSignature": "∀ {R : Type ?u.11198} [inst : Ring R] (a : R), 2 * a = a + a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2020
+    },
+    {
+      "id": "MyGroup.mul_inv_cancel",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * a⁻¹ = 1",
+      "partialType": "∀ (a : R), a * a⁻¹ = 1",
+      "actualSignature": "∀ {G : Type ?u.12107} [inst : Group G] (a : G), a * a⁻¹ = 1",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2012
+    },
+    {
+      "id": "MyGroup.mul_one",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "a * 1 = a",
+      "partialType": "∀ (a : R), a * 1 = a",
+      "actualSignature": "∀ {G : Type ?u.11982} [inst : Group G] (a : G), a * 1 = a",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2001
+    },
+    {
+      "id": "MyGroup.mul_inv_rev",
+      "passed": true,
+      "checks": [
+        "complete-proof-without-sorry",
+        "name-and-real-binders",
+        "fully-applied-type",
+        "forward-rewrite",
+        "reverse-rewrite-at-selected-side",
+        "partially-applied-type",
+        "unrelated-goal-rejected",
+        "three-diagram-usages-and-three-layers"
+      ],
+      "actualType": "(a * b)⁻¹ = b⁻¹ * a⁻¹",
+      "partialType": "∀ (a b : R), (a * b)⁻¹ = b⁻¹ * a⁻¹",
+      "actualSignature": "∀ {G : Type ?u.11780} [inst : Group G] (a b : G), (a * b)⁻¹ = b⁻¹ * a⁻¹",
+      "diagnosis": "term.reversed_relation",
+      "durationMs": 2029
+    }
+  ],
+  "structures": [
+    {
+      "id": "Real",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type",
+      "durationMs": 1
+    },
+    {
+      "id": "Nat",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type",
+      "durationMs": 0
+    },
+    {
+      "id": "Ring",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type ?u.18 → Type ?u.18",
+      "durationMs": 1
+    },
+    {
+      "id": "CommRing",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type ?u.18 → Type ?u.18",
+      "durationMs": 0
+    },
+    {
+      "id": "AddGroup",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type ?u.18 → Type ?u.18",
+      "durationMs": 1
+    },
+    {
+      "id": "Group",
+      "passed": true,
+      "checks": [
+        "current-environment-type"
+      ],
+      "actualSignature": "Type ?u.18 → Type ?u.18",
+      "durationMs": 1
+    }
+  ],
+  "workflows": [
+    {
+      "id": "rw_explicit_partial",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 235
+    },
+    {
+      "id": "reverse_compound",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 218
+    },
+    {
+      "id": "local_hypothesis",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 221
+    },
+    {
+      "id": "numbered_occurrence",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 222
+    },
+    {
+      "id": "calc_chain",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 224
+    },
+    {
+      "id": "apply_premise",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 240
+    },
+    {
+      "id": "have_intermediate",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 249
+    },
+    {
+      "id": "definitional_equality",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 209
+    },
+    {
+      "id": "ring_generic",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 210
+    },
+    {
+      "id": "numeric_identity",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 212
+    },
+    {
+      "id": "direct_proof_term",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 211
+    },
+    {
+      "id": "namespace_resolution",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 239
+    },
+    {
+      "id": "symmetry_step",
+      "passed": true,
+      "checks": [
+        "all-commands-accepted",
+        "complete-proof-without-sorry",
+        "healthy-code-not-diagnosed"
+      ],
+      "durationMs": 240
+    }
+  ],
+  "note": "API checks cover names, actual types, clean contextual uses, bidirectional rewrites, rejection and diagram rendering. Rendering-only test diagnoses are not counted as real rule coverage; actual reverse-error matches are reported separately. This finite course suite does not prove coverage of every possible student error."
+}

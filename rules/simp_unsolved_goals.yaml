@@ -1,0 +1,193 @@
+# Rules only fire when every required Lean experiment has the stated result.
+- id: simp.default_rules
+  family: simp_unsolved_goals
+  diagnosis: 默认简化规则能够完成当前目标，限定的规则集合不足。
+  trigger:
+    facts.simpOnly: true
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_default
+      status: accepted
+      closed: true
+  hints:
+    L1: 看看当前目标是否只剩一个常见的恒等运算或逻辑结构。
+    L2: 限定的简化规则集合没有完成证明，使用默认规则的对照实验可以完成。
+    L3: Lean 已确认默认简化规则足以处理当前目标；检查你限制的规则集合遗漏了哪种化简。
+  next_steps:
+    L1: 读出剩余目标，找出其中仍未消去的常见运算或逻辑结构。
+    L2: 查看你指定的简化规则，逐一判断它们是否处理剩下的这类结构。
+    L3: 调整对简化规则的限制，让所需的常见规则可用；检查目标是否消失，并回顾是哪类结构被消去了。
+  tests:
+    positive: tests/fixtures/simp.default_rules.positive.lean
+    negative: tests/fixtures/simp.default_rules.negative.lean
+- id: simp.hidden_definition
+  family: simp_unsolved_goals
+  diagnosis: 显式展开目标中的定义后，简化能够推进。
+  trigger:
+    facts.simpLocation: goal
+    facts.tacticChanged: false
+  evidence_required:
+    - candidate: simp_unfold
+      status: accepted
+      changed: true
+    - candidate: simp_default
+      closed: false
+    - candidate: simp_context
+      closed: false
+  hints:
+    L1: 目标中的一个名称代表了更长的表达式；先看它的定义里包含什么。
+    L2: 当前简化没有继续推进；展开这层定义后，可以看到原先藏在名称后面的结构。
+    L3: Lean 已验证让简化过程展开这个定义能够推进。展开后可能还有目标，需要继续逐项处理。
+  next_steps:
+    L1: 找到目标中的定义名称，查看它展开后包含什么条件或表达式。
+    L2: 把当前参数代入定义，在纸上写出展开后的目标，标出原来被名称遮住的部分。
+    L3: 让简化过程能够展开这一层定义，再查看新目标；先处理新露出的要求，而不是重复原来的步骤。
+  tests:
+    positive: tests/fixtures/simp.hidden_definition.positive.lean
+    negative: tests/fixtures/simp.hidden_definition.negative.lean
+- id: simp.algebraic_normalization
+  family: simp_unsolved_goals
+  diagnosis: 加入当前运算的交换律和结合律后，简化完成目标。
+  trigger:
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_algebra
+      status: accepted
+      closed: true
+    - candidate: simp_default
+      closed: false
+    - candidate: simp_context
+      closed: false
+  hints:
+    L1: 比较等式两侧的运算项，看看是否只是排列和括号不同。
+    L2: 默认简化与局部事实不足以整理这些运算项。
+    L3: Lean 已确认使用当前运算的交换律和结合律可以完成整理；先比较两边的项与括号。
+  next_steps:
+    L1: 分别列出等式两边的运算项，检查是否只是它们的排列或括号位置不同。
+    L2: 在纸上把两边整理到同一顺序和结合方式，确定具体要调整哪些位置。
+    L3: 使用当前类型允许的交换与结合关系来整理这些位置；检查两边是否成为相同形式。
+  tests:
+    positive: tests/fixtures/simp.algebraic_normalization.positive.lean
+    negative: tests/fixtures/simp.algebraic_normalization.negative.lean
+- id: simp.local_context
+  family: simp_unsolved_goals
+  diagnosis: 使用已有局部事实能够完成剩余目标。
+  trigger:
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_context
+      status: accepted
+      closed: true
+    - candidate: simp_default
+      closed: false
+  hints:
+    L1: 检查上下文中是否已有能约束剩余表达式的事实。
+    L2: 简化没有自动使用所有局部假设。
+    L3: Lean 已确认将已有局部事实用于简化能够完成当前目标；逐个比较相关假设。
+  next_steps:
+    L1: 从上方已知条件中，找出包含剩余目标里相同变量或表达式的事实。
+    L2: 把相关事实的结论与剩余目标逐一比较，判断它能替换或消去目标中的哪一部分。
+    L3: 把这些已有事实交给当前简化过程使用；检查剩余目标是否消失，并说清每条事实起了什么作用。
+  tests:
+    positive: tests/fixtures/simp.local_context.positive.lean
+    negative: tests/fixtures/simp.local_context.negative.lean
+- id: simp.linear_arithmetic
+  family: simp_unsolved_goals
+  diagnosis: 剩余目标可由整数或自然数线性算术确认。
+  trigger:
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_arithmetic
+      status: accepted
+      closed: true
+    - candidate: simp_context
+      closed: false
+  hints:
+    L1: 查看目标和上下文中的数值表达式，以及它们的大小关系。
+    L2: 简化未完成证明，已有数值条件还可以用于算术推理。
+    L3: Lean 已用算术检查确认当前上下文足够；找出可以组合的界与大小关系。
+  next_steps:
+    L1: 把目标和已知条件里的等式、不等式列在一起，标出重复出现的变量。
+    L2: 在纸上组合这些上下界或等式，推一遍为什么目标中的大小关系成立。
+    L3: 用能够处理当前自然数或整数关系的算术推理方式检查它；通过后对照自己刚才组合的条件。
+  tests:
+    positive: tests/fixtures/simp.linear_arithmetic.positive.lean
+    negative: tests/fixtures/simp.linear_arithmetic.negative.lean
+- id: simp.decidable_proposition
+  family: simp_unsolved_goals
+  diagnosis: 剩余命题可通过有限计算确认。
+  trigger:
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_decide
+      status: accepted
+      closed: true
+    - candidate: simp_context
+      closed: false
+    - candidate: simp_arithmetic
+      status: rejected
+  hints:
+    L1: 这个命题里有哪些条件可以按定义直接算出真假？先分清确定的数据与尚未给定的对象。
+    L2: 现有简化没有完成证明，但 Lean 已有检查这个命题真假的计算过程。
+    L3: Lean 已通过命题的判定过程确认它成立。理解这个过程检查了什么，再选择相应的证明方式。
+  next_steps:
+    L1: 查看剩余命题的定义，分清它使用的是确定的数据，还是尚未给定的对象。
+    L2: 按照定义列出需要检查的条件，判断这些条件能否直接计算出真假。
+    L3: 尝试按命题已有的判定过程进行检查；目标通过后，回看这个过程实际检查了哪些条件。
+  tests:
+    positive: tests/fixtures/simp.decidable_proposition.positive.lean
+    negative: tests/fixtures/simp.decidable_proposition.negative.lean
+- id: simp.remaining_forall
+  family: simp_unsolved_goals
+  diagnosis: 简化后仍需要处理一个全称变量或前提。
+  trigger:
+    facts.targetKind: forall
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_intro
+      status: accepted
+      changed: true
+    - candidate: simp_context
+      closed: false
+    - candidate: simp_arithmetic
+      status: rejected
+    - candidate: simp_decide
+      status: rejected
+  hints:
+    L1: 看看剩余目标开头是否要求对任意对象成立，或先接受一个前提。
+    L2: 简化不会替代所有证明结构；当前仍可引入变量或假设。
+    L3: Lean 已确认引入目标开头的对象能够推进；先在新增上下文里继续思考。
+  next_steps:
+    L1: 读目标开头，指出它要求任选一个对象，还是先假设一个条件成立。
+    L2: 在纸上给这个对象或条件取一个名字，再写出接受它之后还需要证明什么。
+    L3: 先把目标开头的对象或条件引入，再看更新后的上下文；检查新目标是否与你写下的一致。
+  tests:
+    positive: tests/fixtures/simp.remaining_forall.positive.lean
+    negative: tests/fixtures/simp.remaining_forall.negative.lean
+- id: simp.remaining_conjunction
+  family: simp_unsolved_goals
+  diagnosis: 简化后仍需分别证明合取的两部分。
+  trigger:
+    facts.targetKind: And
+    facts.simpLocation: goal
+  evidence_required:
+    - candidate: simp_constructor
+      status: accepted
+      changed: true
+    - candidate: simp_context
+      closed: false
+    - candidate: simp_arithmetic
+      status: rejected
+    - candidate: simp_decide
+      status: rejected
+  hints:
+    L1: 当前目标把两个要求连接在一起。
+    L2: 简化后合取仍未完成，需要分别建立两部分。
+    L3: Lean 已确认把合取拆成两个子目标能够推进；逐项寻找相关假设。
+  next_steps:
+    L1: 把目标中的两个要求分别读出来，确认两者都必须成立。
+    L2: 在纸上把两个要求分成两栏，分别找出上下文中可能有用的条件。
+    L3: 把证明拆成对应的两个小目标，先处理其中一个；检查完成一项后是否还保留另一项。
+  tests:
+    positive: tests/fixtures/simp.remaining_conjunction.positive.lean
+    negative: tests/fixtures/simp.remaining_conjunction.negative.lean

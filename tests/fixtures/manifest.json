@@ -1,0 +1,1778 @@
+[
+  {
+    "id": "rw.reverse_direction.positive",
+    "source": "tests/fixtures/rw.reverse_direction.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.reverse_direction",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.reverse_direction.negative",
+    "source": "tests/fixtures/rw.reverse_direction.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.reverse_direction",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.commuted_operands.positive",
+    "source": "tests/fixtures/rw.commuted_operands.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.commuted_operands",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "goalOperation": "add",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.commuted_operands.negative",
+    "source": "tests/fixtures/rw.commuted_operands.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.commuted_operands",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "goalOperation": "add",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.hidden_definition.positive",
+    "source": "tests/fixtures/rw.hidden_definition.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.hidden_definition",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "WrappedEq",
+      "goalDefinition": "WrappedEq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.hidden_definition.negative",
+    "source": "tests/fixtures/rw.hidden_definition.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.hidden_definition",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "WrappedEq",
+      "goalDefinition": "WrappedEq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.simplifier_context.positive",
+    "source": "tests/fixtures/rw.simplifier_context.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.simplifier_context",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.simplifier_context.negative",
+    "source": "tests/fixtures/rw.simplifier_context.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.simplifier_context",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.orientation_mismatch.positive",
+    "source": "tests/fixtures/rw.orientation_mismatch.positive.lean",
+    "needle": "rw [Nat.zero_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.orientation_mismatch",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "Nat.zero_add",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found",
+      "goalOperation": "add",
+      "matchStatus": "mismatch"
+    }
+  },
+  {
+    "id": "rw.orientation_mismatch.negative",
+    "source": "tests/fixtures/rw.orientation_mismatch.negative.lean",
+    "needle": "rw [Nat.zero_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.orientation_mismatch",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "Nat.zero_add",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found",
+      "goalOperation": "add",
+      "matchStatus": "mismatch"
+    }
+  },
+  {
+    "id": "term.missing_arguments.positive",
+    "source": "tests/fixtures/term.missing_arguments.positive.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.missing_arguments",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.missing_arguments.negative",
+    "source": "tests/fixtures/term.missing_arguments.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.missing_arguments",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.reversed_relation.positive",
+    "source": "tests/fixtures/term.reversed_relation.positive.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.reversed_relation",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.reversed_relation.negative",
+    "source": "tests/fixtures/term.reversed_relation.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.reversed_relation",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.simplification_needed.positive",
+    "source": "tests/fixtures/term.simplification_needed.positive.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.simplification_needed",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.simplification_needed.negative",
+    "source": "tests/fixtures/term.simplification_needed.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.simplification_needed",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "term.cast_alignment.positive",
+    "source": "tests/fixtures/term.cast_alignment.positive.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.cast_alignment",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch",
+      "hasCoercion": true
+    }
+  },
+  {
+    "id": "term.cast_alignment.negative",
+    "source": "tests/fixtures/term.cast_alignment.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.cast_alignment",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch",
+      "hasCoercion": true
+    }
+  },
+  {
+    "id": "term.strict_to_nonstrict.positive",
+    "source": "tests/fixtures/term.strict_to_nonstrict.positive.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.strict_to_nonstrict",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch",
+      "subjectTypeHead": "LT.lt",
+      "goalHead": "LE.le"
+    }
+  },
+  {
+    "id": "term.strict_to_nonstrict.negative",
+    "source": "tests/fixtures/term.strict_to_nonstrict.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.strict_to_nonstrict",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "simp.local_context.positive",
+    "source": "tests/fixtures/simp.local_context.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.local_context",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.local_context.negative",
+    "source": "tests/fixtures/simp.local_context.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.local_context",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.linear_arithmetic.positive",
+    "source": "tests/fixtures/simp.linear_arithmetic.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.linear_arithmetic",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.linear_arithmetic.negative",
+    "source": "tests/fixtures/simp.linear_arithmetic.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.linear_arithmetic",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.decidable_proposition.positive",
+    "source": "tests/fixtures/simp.decidable_proposition.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.decidable_proposition",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.decidable_proposition.negative",
+    "source": "tests/fixtures/simp.decidable_proposition.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.decidable_proposition",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.remaining_forall.positive",
+    "source": "tests/fixtures/simp.remaining_forall.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.remaining_forall",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "targetKind": "forall",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.remaining_forall.negative",
+    "source": "tests/fixtures/simp.remaining_forall.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.remaining_forall",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "targetKind": "P",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.remaining_conjunction.positive",
+    "source": "tests/fixtures/simp.remaining_conjunction.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.remaining_conjunction",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "targetKind": "And",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.remaining_conjunction.negative",
+    "source": "tests/fixtures/simp.remaining_conjunction.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.remaining_conjunction",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "targetKind": "Or",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "induction.generalize_parameter.positive",
+    "source": "tests/fixtures/induction.generalize_parameter.positive.lean",
+    "needle": "rw [acc, ih]",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.generalize_parameter",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "ih",
+      "diagnosticKind": "rw_pattern_not_found",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "m"
+      ]
+    }
+  },
+  {
+    "id": "induction.generalize_parameter.negative",
+    "source": "tests/fixtures/induction.generalize_parameter.negative.lean",
+    "needle": "rw [acc, ih]",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.generalize_parameter",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "ih",
+      "diagnosticKind": "rw_pattern_not_found",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "m"
+      ]
+    }
+  },
+  {
+    "id": "induction.generalize_together.positive",
+    "source": "tests/fixtures/induction.generalize_together.positive.lean",
+    "needle": "rw [acc2, ih]",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.generalize_together",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "ih",
+      "diagnosticKind": "rw_pattern_not_found",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "id": "induction.generalize_together.negative",
+    "source": "tests/fixtures/induction.generalize_together.negative.lean",
+    "needle": "rw [acc2, ih]",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.generalize_together",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "ih",
+      "diagnosticKind": "rw_pattern_not_found",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "id": "induction.revert_before_induction.positive",
+    "source": "tests/fixtures/induction.revert_before_induction.positive.lean",
+    "needle": "induction n",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.revert_before_induction",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "rwTerm": "ih",
+      "diagnosticKind": "tactic_failure",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "m"
+      ]
+    }
+  },
+  {
+    "id": "induction.revert_before_induction.negative",
+    "source": "tests/fixtures/induction.revert_before_induction.negative.lean",
+    "needle": "induction n",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.revert_before_induction",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "rwTerm": "ih",
+      "diagnosticKind": "tactic_failure",
+      "usesInductionHypothesis": true,
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": [
+        "m"
+      ]
+    }
+  },
+  {
+    "id": "induction.change_variable.positive",
+    "source": "tests/fixtures/induction.change_variable.positive.lean",
+    "needle": "induction ys",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.change_variable",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "diagnosticKind": "tactic_failure",
+      "inductionVariable": "ys",
+      "inductionVariableType": "List",
+      "alternativeInductionVariable": "xs",
+      "generalizationCandidates": [
+        "xs"
+      ]
+    }
+  },
+  {
+    "id": "induction.change_variable.negative",
+    "source": "tests/fixtures/induction.change_variable.negative.lean",
+    "needle": "induction ys",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.change_variable",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "diagnosticKind": "tactic_failure",
+      "inductionVariable": "ys",
+      "inductionVariableType": "List",
+      "alternativeInductionVariable": "xs",
+      "generalizationCandidates": [
+        "xs"
+      ]
+    }
+  },
+  {
+    "id": "induction.two_step.positive",
+    "source": "tests/fixtures/induction.two_step.positive.lean",
+    "needle": "induction n",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.two_step",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "diagnosticKind": "unsolved_goals",
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": []
+    }
+  },
+  {
+    "id": "induction.two_step.negative",
+    "source": "tests/fixtures/induction.two_step.negative.lean",
+    "needle": "induction n",
+    "family": "induction_weak_hypothesis",
+    "ruleId": "induction.two_step",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "induction",
+      "diagnosticKind": "unsolved_goals",
+      "inductionVariable": "n",
+      "inductionVariableType": "Nat",
+      "generalizationCandidates": []
+    }
+  },
+  {
+    "id": "rw.definitionally_equal.positive",
+    "source": "tests/fixtures/rw.definitionally_equal.positive.lean",
+    "needle": "rw [Nat.zero_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.definitionally_equal",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "Nat.zero_add",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.definitionally_equal.negative",
+    "source": "tests/fixtures/rw.definitionally_equal.negative.lean",
+    "needle": "rw [Nat.zero_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.definitionally_equal",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "Nat.zero_add",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.associate_right.positive",
+    "source": "tests/fixtures/rw.associate_right.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.associate_right",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "mul",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.associate_right.negative",
+    "source": "tests/fixtures/rw.associate_right.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.associate_right",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "mul",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.associate_left.positive",
+    "source": "tests/fixtures/rw.associate_left.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.associate_left",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "mul",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.associate_left.negative",
+    "source": "tests/fixtures/rw.associate_left.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.associate_left",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "mul",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.reverse_hypothesis.positive",
+    "source": "tests/fixtures/rw.reverse_hypothesis.positive.lean",
+    "needle": "rw [h] at hx",
+    "family": "rw_failure",
+    "ruleId": "rw.reverse_direction",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "hypothesis",
+      "rwHypothesis": "hx",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.reverse_hypothesis.negative",
+    "source": "tests/fixtures/rw.reverse_hypothesis.negative.lean",
+    "needle": "rw [h] at hx",
+    "family": "rw_failure",
+    "ruleId": "rw.reverse_direction",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "hypothesis",
+      "rwHypothesis": "hx",
+      "goalHead": "Eq",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.commute_unused_lemma.negative",
+    "source": "tests/fixtures/rw.commute_unused_lemma.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.commuted_operands",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "add",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "rw.association_unused_lemma.negative",
+    "source": "tests/fixtures/rw.association_unused_lemma.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.associate_right",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "rwTerm": "h",
+      "rwLocation": "goal",
+      "goalHead": "Eq",
+      "goalOperation": "mul",
+      "diagnosticKind": "rw_pattern_not_found"
+    }
+  },
+  {
+    "id": "simp.default_rules.positive",
+    "source": "tests/fixtures/simp.default_rules.positive.lean",
+    "needle": "simp only [Nat.zero_add]",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.default_rules",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [
+        "Nat.zero_add"
+      ],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.default_rules.negative",
+    "source": "tests/fixtures/simp.default_rules.negative.lean",
+    "needle": "simp only [Nat.zero_add]",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.default_rules",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [
+        "Nat.zero_add"
+      ],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "simp.hidden_definition.positive",
+    "source": "tests/fixtures/simp.hidden_definition.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.hidden_definition",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false,
+      "goalDefinition": "WrappedAnd"
+    }
+  },
+  {
+    "id": "simp.hidden_definition.negative",
+    "source": "tests/fixtures/simp.hidden_definition.negative.lean",
+    "needle": "simp only [WrappedAnd, true_and]",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.hidden_definition",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "unsolved_goals",
+      "simpOnly": true,
+      "simpArguments": [
+        "WrappedAnd",
+        "true_and"
+      ],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": true,
+      "goalDefinition": "WrappedAnd"
+    }
+  },
+  {
+    "id": "simp.algebraic_normalization.positive",
+    "source": "tests/fixtures/simp.algebraic_normalization.positive.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.algebraic_normalization",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false,
+      "goalOperation": "mul"
+    }
+  },
+  {
+    "id": "simp.algebraic_normalization.negative",
+    "source": "tests/fixtures/simp.algebraic_normalization.negative.lean",
+    "needle": "simp only",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.algebraic_normalization",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false,
+      "goalOperation": "mul"
+    }
+  },
+  {
+    "id": "simp.no_context_needed.negative",
+    "source": "tests/fixtures/simp.no_context_needed.negative.lean",
+    "needle": "simp only [Nat.zero_add]",
+    "family": "simp_unsolved_goals",
+    "ruleId": "simp.local_context",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "simp",
+      "diagnosticKind": "simp_no_progress",
+      "simpOnly": true,
+      "simpArguments": [
+        "Nat.zero_add"
+      ],
+      "simpLocation": "goal",
+      "simpCanReplay": true,
+      "tacticChanged": false
+    }
+  },
+  {
+    "id": "term.unrelated_le_field.negative",
+    "source": "tests/fixtures/term.unrelated_le_field.negative.lean",
+    "needle": "exact h",
+    "family": "apply_exact_type_mismatch",
+    "ruleId": "term.strict_to_nonstrict",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "exact",
+      "subjectTerm": "h",
+      "subjectTypeHead": "Wrapper",
+      "diagnosticKind": "type_mismatch"
+    }
+  },
+  {
+    "id": "rw.relax_arguments.positive",
+    "source": "tests/fixtures/rw.relax_arguments.positive.lean",
+    "needle": "rw [mul_comm",
+    "family": "rw_failure",
+    "ruleId": "rw.relax_arguments",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwHasExplicitArgs": true,
+      "rwHeadName": "mul_comm",
+      "rwTerm": "mul_comm a b"
+    }
+  },
+  {
+    "id": "rw.relax_arguments.negative",
+    "source": "tests/fixtures/rw.relax_arguments.negative.lean",
+    "needle": "rw [mul_comm",
+    "family": "rw_failure",
+    "ruleId": "rw.relax_arguments",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwHasExplicitArgs": true,
+      "rwHeadName": "mul_comm",
+      "rwTerm": "mul_comm a b"
+    }
+  },
+  {
+    "id": "rw.distributive_structure.positive",
+    "source": "tests/fixtures/rw.distributive_structure.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_structure",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "add",
+        "mul"
+      ],
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "rw.distributive_structure.negative",
+    "source": "tests/fixtures/rw.distributive_structure.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_structure",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "add",
+        "mul"
+      ],
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "rw.expanded_notation.positive",
+    "source": "tests/fixtures/rw.expanded_notation.positive.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.expanded_notation",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "pow"
+      ],
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "rw.expanded_notation.negative",
+    "source": "tests/fixtures/rw.expanded_notation.negative.lean",
+    "needle": "rw [h]",
+    "family": "rw_failure",
+    "ruleId": "rw.expanded_notation",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "pow"
+      ],
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "rw.occurrence_selection.positive",
+    "source": "tests/fixtures/rw.occurrence_selection.positive.lean",
+    "needle": "nth_rw",
+    "family": "rw_failure",
+    "ruleId": "rw.occurrence_selection",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "nth_rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwOccurrences": [
+        "2"
+      ],
+      "rwCanReplay": true,
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "rw.occurrence_selection.negative",
+    "source": "tests/fixtures/rw.occurrence_selection.negative.lean",
+    "needle": "nth_rw",
+    "family": "rw_failure",
+    "ruleId": "rw.occurrence_selection",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "nth_rw",
+      "diagnosticKind": "rw_failure",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwOccurrences": [
+        "2"
+      ],
+      "rwCanReplay": true,
+      "rwTerm": "h"
+    }
+  },
+  {
+    "id": "algebra.identities.positive",
+    "source": "tests/fixtures/algebra.identities.positive.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.identities",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.identities.negative",
+    "source": "tests/fixtures/algebra.identities.negative.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.identities",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.numeric_normalization.positive",
+    "source": "tests/fixtures/algebra.numeric_normalization.positive.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.numeric_normalization",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.numeric_normalization.negative",
+    "source": "tests/fixtures/algebra.numeric_normalization.negative.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.numeric_normalization",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.ring_identity.positive",
+    "source": "tests/fixtures/algebra.ring_identity.positive.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.ring_identity",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.ring_identity.negative",
+    "source": "tests/fixtures/algebra.ring_identity.negative.lean",
+    "needle": "ring",
+    "family": "algebra_failure",
+    "ruleId": "algebra.ring_identity",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "ring",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.group_identity.positive",
+    "source": "tests/fixtures/algebra.group_identity.positive.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.group_identity",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.group_identity.negative",
+    "source": "tests/fixtures/algebra.group_identity.negative.lean",
+    "needle": "rfl",
+    "family": "algebra_failure",
+    "ruleId": "algebra.group_identity",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rfl",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.local_context.positive",
+    "source": "tests/fixtures/algebra.local_context.positive.lean",
+    "needle": "ring",
+    "family": "algebra_failure",
+    "ruleId": "algebra.local_context",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "ring",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "algebra.local_context.negative",
+    "source": "tests/fixtures/algebra.local_context.negative.lean",
+    "needle": "ring",
+    "family": "algebra_failure",
+    "ruleId": "algebra.local_context",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "ring",
+      "diagnosticKind": "unknown",
+      "hasDiagnostic": true,
+      "diagnosticAssociated": true,
+      "tacticSucceeded": false,
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "goalOperations": [
+        "mul",
+        "pow"
+      ]
+    }
+  },
+  {
+    "id": "rw.identity_side.positive",
+    "source": "tests/fixtures/rw.identity_side.positive.lean",
+    "needle": "rw [inv_mul_cancel]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "inv_mul_cancel",
+      "rwIdentityFamily": "inv",
+      "goalHead": "Eq",
+      "rwLocation": "goal"
+    }
+  },
+  {
+    "id": "rw.identity_side.negative",
+    "source": "tests/fixtures/rw.identity_side.negative.lean",
+    "needle": "rw [inv_mul_cancel]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "inv_mul_cancel",
+      "rwIdentityFamily": "inv",
+      "goalHead": "Eq",
+      "rwLocation": "goal"
+    }
+  },
+  {
+    "id": "rw.distributive_side.positive",
+    "source": "tests/fixtures/rw.distributive_side.positive.lean",
+    "needle": "rw [mul_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "mul_add",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwDistributiveFamily": "add"
+    }
+  },
+  {
+    "id": "rw.distributive_side.negative",
+    "source": "tests/fixtures/rw.distributive_side.negative.lean",
+    "needle": "rw [mul_add]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_side",
+    "polarity": "negative",
+    "expected": {
+      "matchRule": false
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "mul_add",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwDistributiveFamily": "add"
+    }
+  },
+  {
+    "id": "rw.distributive_side.add_mul.positive",
+    "source": "tests/fixtures/rw.distributive_side.add_mul.positive.lean",
+    "needle": "rw [add_mul]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "add_mul",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwDistributiveFamily": "add"
+    }
+  },
+  {
+    "id": "rw.distributive_side.mul_sub.positive",
+    "source": "tests/fixtures/rw.distributive_side.mul_sub.positive.lean",
+    "needle": "rw [mul_sub]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "mul_sub",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwDistributiveFamily": "sub"
+    }
+  },
+  {
+    "id": "rw.distributive_side.sub_mul.positive",
+    "source": "tests/fixtures/rw.distributive_side.sub_mul.positive.lean",
+    "needle": "rw [sub_mul]",
+    "family": "rw_failure",
+    "ruleId": "rw.distributive_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "sub_mul",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwDistributiveFamily": "sub"
+    }
+  },
+  {
+    "id": "rw.identity_side.mul_one.positive",
+    "source": "tests/fixtures/rw.identity_side.mul_one.positive.lean",
+    "needle": "rw [mul_one]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "mul_one",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwIdentityFamily": "one"
+    }
+  },
+  {
+    "id": "rw.identity_side.one_mul.positive",
+    "source": "tests/fixtures/rw.identity_side.one_mul.positive.lean",
+    "needle": "rw [one_mul]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "one_mul",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwIdentityFamily": "one"
+    }
+  },
+  {
+    "id": "rw.identity_side.neg_add_cancel.positive",
+    "source": "tests/fixtures/rw.identity_side.neg_add_cancel.positive.lean",
+    "needle": "rw [neg_add_cancel]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "neg_add_cancel",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwIdentityFamily": "neg"
+    }
+  },
+  {
+    "id": "rw.identity_side.add_neg_cancel.positive",
+    "source": "tests/fixtures/rw.identity_side.add_neg_cancel.positive.lean",
+    "needle": "rw [add_neg_cancel]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "add_neg_cancel",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwIdentityFamily": "neg"
+    }
+  },
+  {
+    "id": "rw.identity_side.mul_inv_cancel.positive",
+    "source": "tests/fixtures/rw.identity_side.mul_inv_cancel.positive.lean",
+    "needle": "rw [mul_inv_cancel]",
+    "family": "rw_failure",
+    "ruleId": "rw.identity_side",
+    "polarity": "positive",
+    "expected": {
+      "matchRule": true
+    },
+    "facts": {
+      "tacticKind": "rw",
+      "diagnosticKind": "rw_failure",
+      "rwTerm": "mul_inv_cancel",
+      "goalHead": "Eq",
+      "rwLocation": "goal",
+      "rwIdentityFamily": "inv"
+    }
+  }
+]

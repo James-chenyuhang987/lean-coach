@@ -1,0 +1,6 @@
+name = "leanCoachTools"
+version = "0.1.0"
+defaultTargets = ["LeanCoachTools"]
+
+[[lean_lib]]
+name = "LeanCoachTools"

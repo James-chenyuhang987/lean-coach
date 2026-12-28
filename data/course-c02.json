@@ -1,0 +1,1610 @@
+{
+  "version": 1,
+  "scope": "C02S01–C02S02 正文及随附解答中出现的命名 API；本清单不是答案推荐列表。",
+  "sections": [
+    {
+      "id": "C02S01",
+      "title": "Calculating",
+      "file": "MIL/C02_Basics/S01_Calculating.lean",
+      "solutionFile": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+      "sourceSha256": "e5dd4160b5c30e1c6d5745e91ab160a2ed58ea34bcea3cb1c4ff01bc771a682c",
+      "solutionSha256": "95a1fc465821b68a0e930a419910dbf243cb4b7f5c8b1537516156d2e88c434e"
+    },
+    {
+      "id": "C02S02",
+      "title": "Proving Identities in Algebraic Structures",
+      "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+      "solutionFile": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+      "sourceSha256": "1e57463eec9e1c7e9c5e7aa405f6b1e66224bce251cde20252fc1a4c7d0bc73c",
+      "solutionSha256": "2e437a5947bb596ae61a09244e638e3c6f2ce0db410cd0f9a9d7c3756cc05cad"
+    }
+  ],
+  "apis": [
+    {
+      "id": "mul_comm",
+      "name": "mul_comm",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 5,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 18,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 59,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 60,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 62,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 63,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 73,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 82,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 121,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 4,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 6,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 10,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 14,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 19,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 30,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "交换两个乘数",
+      "requirements": "交换乘法结构；普通 Ring 或 Group 不保证乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "mul_assoc",
+      "name": "mul_assoc",
+      "kind": "lemma",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 6,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 17,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 31,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 33,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 42,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 49,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 61,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 123,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 5,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 9,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 11,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 15,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 18,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 20,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 23,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 25,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 12,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 128,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 60,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 61,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 64,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 67,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "调整乘法括号",
+      "requirements": "结合乘法结构；无需乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "mul_add",
+      "name": "mul_add",
+      "kind": "lemma",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 71,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 78,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 15,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 66,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "乘法对右侧加法分配",
+      "requirements": "分配律；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "add_mul",
+      "name": "add_mul",
+      "kind": "lemma",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 71,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 78,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 107,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 143,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 16,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 18,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 49,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "乘法对左侧加法分配",
+      "requirements": "分配律；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "add_assoc",
+      "name": "add_assoc",
+      "kind": "lemma",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 72,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 80,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 8,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 52,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 119,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 9,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "调整加法括号",
+      "requirements": "结合加法结构；AddGroup 不要求加法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "two_mul",
+      "name": "two_mul",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 73,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 82,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 122,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "二倍与重复相加互换",
+      "requirements": "数值常量与分配结构；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "pow_two",
+      "name": "pow_two",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 105,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "平方与自乘互换",
+      "requirements": "幺半群乘法；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "mul_sub",
+      "name": "mul_sub",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 106,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "乘法对减法分配",
+      "requirements": "带减法的分配结构；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "add_sub",
+      "name": "add_sub",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 108,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "移动加减法括号",
+      "requirements": "减法与负元结构",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "sub_sub",
+      "name": "sub_sub",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 109,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "连续相减与减去和式互换",
+      "requirements": "减法与加法交换结构；本课程使用 Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "add_zero",
+      "name": "add_zero",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S01_Calculating.lean",
+          "line": 110,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "右加零",
+      "requirements": "加法右单位元",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "sub_self",
+      "name": "sub_self",
+      "kind": "lemma",
+      "sections": [
+        "C02S01"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S01_Calculating.lean",
+          "line": 31,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "自身相减",
+      "requirements": "减法结构；仅在本节配套解答出现",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "add_comm",
+      "name": "add_comm",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 9,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 39,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 41,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 27,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "交换两个加数",
+      "requirements": "加法交换结构；一般 AddGroup 不保证",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "zero_add",
+      "name": "zero_add",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 10,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 39,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 52,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 120,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "左加零",
+      "requirements": "加法左单位元",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "neg_add_cancel",
+      "name": "neg_add_cancel",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 11,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 41,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 52,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 121,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 35,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "左侧负元抵消",
+      "requirements": "加法群",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "mul_one",
+      "name": "mul_one",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 13,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "右乘一",
+      "requirements": "乘法右单位元",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "one_mul",
+      "name": "one_mul",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 14,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 129,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 49,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 60,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 61,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 64,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 67,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 68,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "左乘一",
+      "requirements": "乘法左单位元",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "sub_eq_add_neg",
+      "name": "sub_eq_add_neg",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 92,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 43,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "减法定义为加负元",
+      "requirements": "带负元的减法结构",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "inv_mul_cancel",
+      "name": "inv_mul_cancel",
+      "kind": "lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 130,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 60,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 61,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 64,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 67,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "左侧逆元抵消",
+      "requirements": "群；无需乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.add_zero",
+      "name": "MyRing.add_zero",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 39,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 44,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 66,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 80,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 9,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 18,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 22,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 31,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明右加零",
+      "requirements": "Ring；引用当前命名空间中的已证明声明",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.add_neg_cancel",
+      "name": "MyRing.add_neg_cancel",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 41,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 9,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 43,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明右侧负元抵消",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.neg_add_cancel_left",
+      "name": "MyRing.neg_add_cancel_left",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 51,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 12,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 22,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "抵消左侧相反加数",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.add_neg_cancel_right",
+      "name": "MyRing.add_neg_cancel_right",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 55,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 8,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 15,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "抵消右侧相反加数",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.add_left_cancel",
+      "name": "MyRing.add_left_cancel",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 58,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 67,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 11,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 19,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "由和式相等消去公共左项",
+      "requirements": "Ring；需要相应的等式前提",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.add_right_cancel",
+      "name": "MyRing.add_right_cancel",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 61,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 14,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "由和式相等消去公共右项",
+      "requirements": "Ring；需要相应的等式前提",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.mul_zero",
+      "name": "MyRing.mul_zero",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 64,
+          "scope": "lesson"
+        }
+      ],
+      "purpose": "课程中证明右乘零",
+      "requirements": "Ring；无需乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.zero_mul",
+      "name": "MyRing.zero_mul",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 69,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 17,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明左乘零",
+      "requirements": "Ring；无需乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.neg_eq_of_add_eq_zero",
+      "name": "MyRing.neg_eq_of_add_eq_zero",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 72,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 79,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 21,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 26,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 30,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 34,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "由和为零确定负元",
+      "requirements": "Ring；需要和为零的前提",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.eq_neg_of_add_eq_zero",
+      "name": "MyRing.eq_neg_of_add_eq_zero",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 75,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 24,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "由和为零确定相反数",
+      "requirements": "Ring；需要和为零的前提",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.neg_zero",
+      "name": "MyRing.neg_zero",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 78,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 29,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "零的负元",
+      "requirements": "Ring；类型由上下文或显式参数确定",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.neg_neg",
+      "name": "MyRing.neg_neg",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 82,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 33,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "双重负元抵消",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.self_sub",
+      "name": "MyRing.self_sub",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 105,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 42,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明自身相减",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.one_add_one_eq_two",
+      "name": "MyRing.one_add_one_eq_two",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 108,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 45,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 49,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明一加一等于二",
+      "requirements": "Ring；类型由上下文或显式参数确定",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyRing.two_mul",
+      "name": "MyRing.two_mul",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 111,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 48,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明二倍展开",
+      "requirements": "Ring",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyGroup.mul_inv_cancel",
+      "name": "MyGroup.mul_inv_cancel",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 134,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 58,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 64,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 68,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明右侧逆元抵消",
+      "requirements": "Group；无需乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyGroup.mul_one",
+      "name": "MyGroup.mul_one",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 137,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 63,
+          "scope": "solution"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 68,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "课程中证明右乘一",
+      "requirements": "Group",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    },
+    {
+      "id": "MyGroup.mul_inv_rev",
+      "name": "MyGroup.mul_inv_rev",
+      "kind": "course-lemma",
+      "sections": [
+        "C02S02"
+      ],
+      "sourceRefs": [
+        {
+          "file": "MIL/C02_Basics/S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 140,
+          "scope": "lesson"
+        },
+        {
+          "file": "MIL/C02_Basics/solutions/Solutions_S02_Proving_Identities_in_Algebraic_Structures.lean",
+          "line": 66,
+          "scope": "solution"
+        }
+      ],
+      "purpose": "乘积取逆时顺序颠倒",
+      "requirements": "Group；不能假定乘法交换",
+      "usages": [
+        "rw",
+        "exact",
+        "apply"
+      ],
+      "boundaries": "名称和类型从当前项目读取；缺少前提、实例或已证明定义时不凭清单假定可用。"
+    }
+  ],
+  "structures": [
+    {
+      "id": "Real",
+      "name": "Real",
+      "notation": "ℝ",
+      "purpose": "实数上的计算示例",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "Nat",
+      "name": "Nat",
+      "notation": "ℕ",
+      "purpose": "自然数的指定出现位置改写",
+      "sections": [
+        "C02S01"
+      ]
+    },
+    {
+      "id": "Ring",
+      "name": "Ring",
+      "notation": "Ring R",
+      "purpose": "环：乘法不必交换",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "CommRing",
+      "name": "CommRing",
+      "notation": "CommRing R",
+      "purpose": "交换环：允许乘法交换与多项式规范化",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "AddGroup",
+      "name": "AddGroup",
+      "notation": "AddGroup A",
+      "purpose": "加法群：不自动假定加法交换",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "Group",
+      "name": "Group",
+      "notation": "Group G",
+      "purpose": "群：逆元与乘法顺序",
+      "sections": [
+        "C02S02"
+      ]
+    }
+  ],
+  "languageFeatures": [
+    {
+      "id": "rw",
+      "purpose": "按等式改写目标",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "reverse_rw",
+      "purpose": "反向使用等式",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "compound_rw",
+      "purpose": "顺次执行列表中的多个改写",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "rw_at",
+      "purpose": "改写局部假设",
+      "sections": [
+        "C02S01"
+      ]
+    },
+    {
+      "id": "nth_rw",
+      "purpose": "只改写指定出现序号",
+      "sections": [
+        "C02S01"
+      ]
+    },
+    {
+      "id": "exact",
+      "purpose": "用已给出的完整证明项匹配目标",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "apply",
+      "purpose": "结论匹配目标，前提成为子目标",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "calc",
+      "purpose": "逐段等式链，每段单独证明",
+      "sections": [
+        "C02S01"
+      ]
+    },
+    {
+      "id": "have",
+      "purpose": "引入并证明中间事实",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "rfl",
+      "purpose": "检查定义相等",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "ring",
+      "purpose": "多项式恒等式规范化",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "norm_num",
+      "purpose": "数值常量规范化",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "check",
+      "purpose": "#check 查看实际项或部分应用的类型",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "term_proof",
+      "purpose": "直接把证明项作为定理体",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "namespace",
+      "purpose": "命名空间与同名声明解析",
+      "sections": [
+        "C02S02"
+      ]
+    },
+    {
+      "id": "section_variable",
+      "purpose": "section/variable 提供上下文与实例",
+      "sections": [
+        "C02S01",
+        "C02S02"
+      ]
+    },
+    {
+      "id": "symm",
+      "purpose": "交换等式两端（配套解答）",
+      "sections": [
+        "C02S02"
+      ]
+    }
+  ],
+  "requirementsNote": "requirements 说明章节使用环境与教学前提，不声称是 Mathlib 定理的最弱类型类约束；实际 binder 和签名由当前 Lean 环境读取。"
+}

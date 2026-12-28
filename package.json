@@ -1,0 +1,156 @@
+{
+  "name": "lean-coach",
+  "displayName": "Lean Coach · Lean 卡壳教练",
+  "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
+  "version": "0.6.0",
+  "publisher": "james-chenyuhang987",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education",
+    "Programming Languages"
+  ],
+  "extensionDependencies": [
+    "leanprover.lean4"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onLanguage:lean4",
+    "workspaceContains:Debug.lean",
+    "workspaceContains:演示.lean",
+    "workspaceContains:开始体验.lean"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "leanCoach.mine",
+        "title": "Lean Coach：我的学习记忆"
+      },
+      {
+        "command": "leanCoach.switchMode",
+        "title": "Lean Coach：切换模式"
+      },
+      {
+        "command": "leanCoach.explain",
+        "title": "Lean Coach：为什么错？"
+      },
+      {
+        "command": "leanCoach.settings",
+        "title": "Lean Coach：设置"
+      },
+      {
+        "command": "leanCoach.cancel",
+        "title": "Lean Coach：取消分析"
+      },
+      {
+        "command": "leanCoach.retry",
+        "title": "Lean Coach：重新分析"
+      },
+      {
+        "command": "leanCoach.revealSource",
+        "title": "Lean Coach：回到代码"
+      },
+      {
+        "command": "leanCoach.showLogs",
+        "title": "Lean Coach：查看本地日志"
+      },
+      {
+        "command": "leanCoach.clearLogs",
+        "title": "Lean Coach：清理本地日志"
+      }
+    ],
+    "configuration": {
+      "title": "Lean Coach",
+      "properties": {
+        "leanCoach.maxCandidates": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 24,
+          "description": "一次分析允许的候选实验数。"
+        },
+        "leanCoach.candidateTimeoutMs": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 500,
+          "maximum": 60000
+        },
+        "leanCoach.initializationTimeoutMs": {
+          "type": "integer",
+          "default": 60000,
+          "minimum": 5000,
+          "maximum": 180000
+        },
+        "leanCoach.editDebounceMs": {
+          "type": "integer",
+          "default": 400,
+          "minimum": 100,
+          "maximum": 3000
+        },
+        "leanCoach.logging.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "仅在本机记录提示层数、耗时和结果，不记录源码。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "start:prepare": "node scripts/start.mjs --prepare",
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:lean": "tsx scripts/test-lean.ts",
+    "test:course": "tsx scripts/test-course.ts",
+    "test:extension": "tsx scripts/test-extension.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
+    "summarize": "tsx scripts/summarize.ts",
+    "generate:samples": "tsx scripts/generate-samples.ts",
+    "vscode:prepublish": "npm run check && npm run build",
+    "package:marketplace": "npm test && node scripts/marketplace.mjs",
+    "package": "vsce package --no-dependencies --readme-path docs/Marketplace.md"
+  },
+  "dependencies": {
+    "vscode-jsonrpc": "^8.2.1",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.25.0",
+    "jszip": "^3.10.1",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "icon": "assets/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/James-chenyuhang987/lean-coach.git"
+  },
+  "homepage": "https://github.com/James-chenyuhang987/lean-coach#readme",
+  "bugs": {
+    "url": "https://github.com/James-chenyuhang987/lean-coach/issues"
+  },
+  "keywords": [
+    "Lean",
+    "Lean4",
+    "Mathlib",
+    "proof",
+    "debug"
+  ]
+}

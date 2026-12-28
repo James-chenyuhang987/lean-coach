@@ -1,0 +1,117 @@
+# Rules only fire when every required Lean experiment has the stated result.
+- id: term.missing_arguments
+  family: apply_exact_type_mismatch
+  diagnosis: 现有项仍需要参数或前提，应用它会产生子目标。
+  trigger:
+    tactic: exact
+  evidence_required:
+    - candidate: term_apply
+      status: accepted
+      changed: true
+      closed: false
+    - candidate: term_exact
+      status: rejected
+  hints:
+    L1: 报错行给出的表达式还缺前提。Lean 可以把这些前提列成子目标。
+    L2: exact 要求交出完整的证明。apply 会匹配结论，并把缺少的前提列成子目标。
+    L3: Lean 已确认，把原行开头的 exact 换成 apply 可以继续证明。
+  next_steps:
+    L1: 在左侧报错行找到指令后面的表达式。在 Lean 原始报错里读出它的类型，再看最后一个箭头右边的结论。
+    L2: 对照「查看目标和类型对照」，读出规则的结论和当前目标，再找规则还缺的前提。
+    L3: 点「在尝试区试一步」，把报错行开头的 exact 改成 apply，查看「修改后」里的子目标。
+  tests:
+    positive: tests/fixtures/term.missing_arguments.positive.lean
+    negative: tests/fixtures/term.missing_arguments.negative.lean
+- id: term.reversed_relation
+  family: apply_exact_type_mismatch
+  diagnosis: 交换目标两边后，现有证明项符合目标。
+  trigger: {}
+  evidence_required:
+    - candidate: term_symmetry
+      status: accepted
+      closed: true
+    - candidate: term_exact
+      status: rejected
+  hints:
+    L1: 比较已知关系与目标两边的顺序。
+    L2: 当前项证明的方向可能与目标相反。
+    L3: Lean 已确认交换目标两边后，现有证明项能够完成该目标。
+  next_steps:
+    L1: 把当前目标和已有结论分别读成“左边、关系、右边”，比较两边的顺序。
+    L2: 对照图里的实际类型，检查是否左右两项相同、但出现顺序正好相反。
+    L3: 调整证明所使用的关系方向，再使用已有结论；检查两边的顺序是否已经对齐。
+  tests:
+    positive: tests/fixtures/term.reversed_relation.positive.lean
+    negative: tests/fixtures/term.reversed_relation.negative.lean
+- id: term.simplification_needed
+  family: apply_exact_type_mismatch
+  diagnosis: 简化源类型与目标后，现有项可用于目标。
+  trigger: {}
+  evidence_required:
+    - candidate: term_simplify
+      status: accepted
+      closed: true
+    - candidate: term_exact
+      status: rejected
+    - candidate: term_symmetry
+      status: rejected
+  hints:
+    L1: 目标与已有证明的类型可能只相差可化简的表达式。
+    L2: 类型检查未直接接受当前项；先比较两边的简化形式。
+    L3: Lean 已确认对现有证明及目标作简化后能够对齐；查找多余的恒等运算或逻辑包装。
+  next_steps:
+    L1: 逐项比较目标与已有结论，找出只在其中一边多出的运算或逻辑结构。
+    L2: 在纸上先化简这些不同的部分，再检查目标与已有结论是否成为同一个命题。
+    L3: 在使用已有证明时一并处理这些化简，保留原证明内容；检查 Lean 是否接受化简后的对应关系。
+  tests:
+    positive: tests/fixtures/term.simplification_needed.positive.lean
+    negative: tests/fixtures/term.simplification_needed.negative.lean
+- id: term.cast_alignment
+  family: apply_exact_type_mismatch
+  diagnosis: 显式处理数值类型转换后，现有项可用于目标。
+  trigger:
+    facts.hasCoercion: true
+  evidence_required:
+    - candidate: term_cast
+      status: accepted
+      closed: true
+    - candidate: term_exact
+      status: rejected
+    - candidate: term_simplify
+      status: rejected
+  hints:
+    L1: 留意数值表达式分别属于哪个类型。
+    L2: 表面相似的数值关系可能带有不同的类型转换。
+    L3: Lean 已确认统一数值类型转换后，现有证明项能够完成目标。
+  next_steps:
+    L1: 查看相关变量和数字的类型，分别标出哪些属于自然数、整数或实数。
+    L2: 对照图中的实际类型，找出发生类型转换的那一项，以及目标要求的类型。
+    L3: 明确把相关数值关系转换到目标需要的类型，再使用已有证明；检查类型不一致的报错是否消失。
+  tests:
+    positive: tests/fixtures/term.cast_alignment.positive.lean
+    negative: tests/fixtures/term.cast_alignment.negative.lean
+- id: term.strict_to_nonstrict
+  family: apply_exact_type_mismatch
+  diagnosis: 已有严格不等式能够弱化为目标的不等式。
+  trigger:
+    facts.subjectRelation: strict_order
+    facts.goalRelation: nonstrict_order
+  evidence_required:
+    - candidate: term_weaken
+      status: accepted
+      closed: true
+    - candidate: term_exact
+      status: rejected
+    - candidate: term_simplify
+      status: rejected
+  hints:
+    L1: 比较关系符号：严格小于与小于等于有不同的类型。
+    L2: 现有证明可能比目标要求更强，但需要明确转换。
+    L3: Lean 已确认从现有严格不等式取出非严格关系能够完成目标。
+  next_steps:
+    L1: 只比较关系符号，分清已有结论是严格小于，还是允许相等。
+    L2: 用一句话解释：已有的严格大小关系，为什么足以保证目标中允许相等的大小关系。
+    L3: 寻找把已有严格关系转成非严格关系的用法，作用在已有证明上；检查得到的结论是否正好是目标。
+  tests:
+    positive: tests/fixtures/term.strict_to_nonstrict.positive.lean
+    negative: tests/fixtures/term.strict_to_nonstrict.negative.lean

@@ -1,0 +1,302 @@
+# Rules only fire when every required Lean experiment has the stated result.
+- id: rw.occurrence_selection
+  family: rw_failure
+  diagnosis: 保留原等式与方向，调整到首个匹配位置后改写可以进行。
+  trigger:
+    tactic: nth_rw
+  evidence_required:
+    - candidate: rw_occurrence_first
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 先数一数所选表达式中，真正符合输入模式的位置有几个。
+    L2: 按出现次序选择的改写还要求指定位置确实存在，匹配次序未必等于肉眼数的符号次序。
+    L3: Lean 已确认保留原等式与方向、改变所选出现位置能够推进；重新核对目标或假设里的匹配位置。
+  next_steps:
+    L1: 在当前目标或选中的假设里，逐个找出形状相同的完整子表达式；不要只数相同符号。
+    L2: 对照图中的匹配模式，检查你指定的序号是否超过了实际可匹配的位置。
+    L3: 只修改本次改写的位置选择，保留原等式和方向；观察是否有预期的那一处发生变化。
+  tests:
+    positive: tests/fixtures/rw.occurrence_selection.positive.lean
+    negative: tests/fixtures/rw.occurrence_selection.negative.lean
+- id: rw.relax_arguments
+  family: rw_failure
+  diagnosis: 原引理的显式实参限制了匹配，让目标决定参数后改写可以进行。
+  trigger:
+    facts.rwHasExplicitArgs: true
+  evidence_required:
+    - candidate: rw_relax_arguments
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 比较你已经固定的参数与目标中真正需要处理的那几个子项。
+    L2: 给等式提供参数会缩小它能匹配的表达式范围；同一个引理仍可能适用。
+    L3: Lean 已确认让当前目标决定原引理的参数后可以推进；检查哪些参数不应该提前固定。
+  next_steps:
+    L1: 把鼠标移到你使用的名字上，查看参数顺序；逐项对照你填入的表达式。
+    L2: 把已填参数代入图中的模式，看看它是否还与目标中想改写的部分相同。
+    L3: 只调整提前固定的参数，让目标帮助确定匹配对象；检查报错是否消失、改写位置是否正确。
+  tests:
+    positive: tests/fixtures/rw.relax_arguments.positive.lean
+    negative: tests/fixtures/rw.relax_arguments.negative.lean
+- id: rw.orientation_mismatch
+  family: rw_failure
+  diagnosis: 原等式与目标的零元位置不同，另一侧形状的等式可用于此处。
+  trigger:
+    facts.matchStatus: mismatch
+  evidence_required:
+    - candidate: rw_sibling
+      status: accepted
+      changed: true
+      closed: true
+    - candidate: rw_commute
+      status: accepted
+      changed: true
+    - candidate: rw_simp_only
+      status: rejected
+  hints:
+    L1: 目标中的零在运算符哪一侧？先分清“零加在前面”和“零加在后面”。
+    L2: 这次改写需要找到与等式一边相符的表达式。变量名称可以不同，但零与另一项的左右位置影响匹配。
+    L3: Lean 已验证另一侧形状的等式可用于这里。先确定目标需要哪种形状，再选择对应的等式；不要只凭名字猜。
+  next_steps:
+    L1: 看目标里含零的那一小段，先用自己的话说清楚：零在运算符左边，还是右边。
+    L2: 把图中的匹配模式与目标并排读，分别指出零的位置；变量名字可以不同，左右次序要对上。
+    L3: 先写出你需要的等式形状，再查看课程中相关引理的类型；只替换当前使用的引理，检查是否匹配。
+  tests:
+    positive: tests/fixtures/rw.orientation_mismatch.positive.lean
+    negative: tests/fixtures/rw.orientation_mismatch.negative.lean
+- id: rw.identity_side
+  family: rw_failure
+  diagnosis: 目标需要另一侧的单位元或消去形式。
+  trigger:
+    facts.rwIdentityVerified: true
+  evidence_required:
+    - candidate: rw_sibling
+      status: accepted
+      changed: true
+      closed: true
+    - candidate: rw_simp_only
+      status: rejected
+  hints:
+    L1: 检查单位元、相反数或逆元在运算的哪一侧，保持两个位置的区别。
+    L2: 原等式的消去模式与当前次序不同；不能在没有交换条件时直接调换两项。
+    L3: Lean 已确认另一侧的恒等形式适用于当前目标；寻找与目标左右位置一致的形状。
+  next_steps:
+    L1: 在目标里找出单位元、相反数或逆元，按从左到右的顺序读出它与另一项的位置。
+    L2: 对照图中模式的两个位置，检查当前引理处理的顺序是否与目标一致。
+    L3: 寻找保持当前先后次序的恒等式，再修改这一处改写；没有交换条件时不要直接交换两项。
+  tests:
+    positive: tests/fixtures/rw.identity_side.positive.lean
+    negative: tests/fixtures/rw.identity_side.negative.lean
+- id: rw.distributive_side
+  family: rw_failure
+  diagnosis: 目标中的和或差位于乘法的另一侧，需要相应方向的分配形式。
+  trigger:
+    facts.rwDistributiveVerified: true
+  evidence_required:
+    - candidate: rw_sibling
+      status: accepted
+      changed: true
+      closed: true
+    - candidate: rw_simp_only
+      status: rejected
+  hints:
+    L1: 观察带括号的和或差，在乘法左侧还是右侧。
+    L2: 两种分配形式对应不同的输入模式；和或差所在的位置会决定匹配是否成功。
+    L3: Lean 已确认与当前括号位置一致的另一侧分配形式能够完成目标；保持原有因子顺序，不额外假设乘法可交换。
+  next_steps:
+    L1: 找到目标里的括号，指出括号中的和或差在乘法的哪一侧。
+    L2: 对照图里的模式，检查不带括号的那个因子在左侧还是右侧。
+    L3: 按目标的括号位置选择分配形式，保持因子次序；修改后检查展开出的每一项。
+  tests:
+    positive: tests/fixtures/rw.distributive_side.positive.lean
+    negative: tests/fixtures/rw.distributive_side.negative.lean
+- id: rw.definitionally_equal
+  family: rw_failure
+  diagnosis: 当前等式可直接由定义相等确认。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_rfl
+      status: accepted
+      closed: true
+  hints:
+    L1: 先比较等号左右两边：其中一边是否还有一项能按定义计算掉的内容？
+    L2: “定义相等”是指按定义计算后，两边会成为同一个表达式。Lean 已验证当前目标可以这样确认，不必依赖原来的改写。
+    L3: 当前目标可以通过按定义比较两边来确认。先弄清哪一步计算让两边相同，再选择对应的基础证明方式。
+  next_steps:
+    L1: 把等式左右两边分别读一遍，找出只在其中一边出现的计算或定义名称。
+    L2: 查看那项运算或函数的定义，用当前参数代入一层，看看两边是否变成相同写法。
+    L3: 先在纸上把两边各按定义化简一步；确认相同后，尝试直接核对相等的证明方式，并看目标是否消失。
+  tests:
+    positive: tests/fixtures/rw.definitionally_equal.positive.lean
+    negative: tests/fixtures/rw.definitionally_equal.negative.lean
+- id: rw.reverse_direction
+  family: rw_failure
+  diagnosis: 逆向改写在当前状态下有效。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_reverse
+      status: accepted
+      changed: true
+  hints:
+    L1: 先比较选中表达式里的子项与等式两边的形状。
+    L2: 改写有方向：选中的表达式可能对应所用等式的另一边。
+    L3: Lean 已确认反向使用原等式能够推进这个位置的改写；检查希望替换的是哪一边。
+  next_steps:
+    L1: 在目标或选中的假设里，找出你原本想替换的那一小段。
+    L2: 对照图中等式的两边，判断这段表达式对应的是哪一边，以及你想把它换成哪一边。
+    L3: 保留原等式，只调整使用方向；修改后检查那一小段是否变成你预期的形状。
+  tests:
+    positive: tests/fixtures/rw.reverse_direction.positive.lean
+    negative: tests/fixtures/rw.reverse_direction.negative.lean
+- id: rw.commuted_operands
+  family: rw_failure
+  diagnosis: 调整一个子表达式的运算次序后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_commute
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 留意当前等式左侧子表达式里两个部分的先后次序。
+    L2: 当前改写所需模式与目标的运算次序不一致。
+    L3: Lean 已确认交换目标中的一对运算项后，原等式可以用于改写。
+  next_steps:
+    L1: 找到需要处理的那对运算项，分别读出哪项在前、哪项在后。
+    L2: 对照匹配模式，确定是否只是这两项的顺序不同，其他部分保持不变。
+    L3: 利用当前类型允许的交换关系，只调整这一对运算项，再使用原等式；检查目标发生了什么变化。
+  tests:
+    positive: tests/fixtures/rw.commuted_operands.positive.lean
+    negative: tests/fixtures/rw.commuted_operands.negative.lean
+- id: rw.associate_right
+  family: rw_failure
+  diagnosis: 调整括号向右结合后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_associate_right
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 注意乘法或加法的括号，检查哪两个子项先结合。
+    L2: 目标中需要的连续两项，未必已经形成一个可直接匹配的子表达式。
+    L3: Lean 已确认让后两项先结合后，原等式可以用于改写；运算项的先后次序不需要改变。
+  next_steps:
+    L1: 给目标中的连续三项补上括号，明确现在是哪两项先运算。
+    L2: 在图中找出原等式要处理的两项，检查它们是否被同一对括号包住。
+    L3: 保持三项顺序，只让后两项先结合，再尝试原改写；检查它们是否成为可匹配的整体。
+  tests:
+    positive: tests/fixtures/rw.associate_right.positive.lean
+    negative: tests/fixtures/rw.associate_right.negative.lean
+- id: rw.associate_left
+  family: rw_failure
+  diagnosis: 调整括号向左结合后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_associate_left
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 注意乘法或加法的括号，检查哪两个子项先结合。
+    L2: 目标中需要的连续两项，未必已经形成一个可直接匹配的子表达式。
+    L3: Lean 已确认让前两项先结合后，原等式可以用于改写；运算项的先后次序不需要改变。
+  next_steps:
+    L1: 给目标中的连续三项补上括号，明确现在是哪两项先运算。
+    L2: 在图中找出原等式要处理的两项，检查它们是否被同一对括号包住。
+    L3: 保持三项顺序，只让前两项先结合，再尝试原改写；检查它们是否成为可匹配的整体。
+  tests:
+    positive: tests/fixtures/rw.associate_left.positive.lean
+    negative: tests/fixtures/rw.associate_left.negative.lean
+- id: rw.hidden_definition
+  family: rw_failure
+  diagnosis: 展开目标中的定义后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_unfold
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 目标中的一个名称代表了更长的表达式；需要比较的部分可能藏在这个定义里。
+    L2: 原等式要匹配的结构可能没有直接写在目标表面，需要先看这个定义展开后的内容。
+    L3: Lean 已验证展开目标中的定义后，原等式能够用于改写。先露出隐藏的结构，再处理它。
+  next_steps:
+    L1: 在目标中找出代表一整段表达式的定义名称，打开它的定义看看里面是什么。
+    L2: 将定义的参数换成当前目标中的参数，对照展开后的表达式与图中匹配模式。
+    L3: 先让目标中这层定义展开，再尝试原改写；检查需要的子表达式是否已经出现。
+  tests:
+    positive: tests/fixtures/rw.hidden_definition.positive.lean
+    negative: tests/fixtures/rw.hidden_definition.negative.lean
+- id: rw.distributive_structure
+  family: rw_failure
+  diagnosis: 展开乘法对加减法的分配结构后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_distribute
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 看看所需的乘积是否还包在一个和或差的括号中。
+    L2: 输入模式需要的乘积可能尚未单独出现；展开分配结构会改变可匹配的子项。
+    L3: Lean 已确认先展开乘法对加减法的分配结构，再使用原等式能够推进；保持各因子的先后次序。
+  next_steps:
+    L1: 在目标中找到与和或差相乘的部分，指出你想处理的乘积藏在哪个括号里。
+    L2: 在纸上分配展开这一处括号，保持因子顺序，检查是否出现图中需要的乘积。
+    L3: 先把这一处乘法展开，再使用原等式；观察原本藏在括号中的乘积是否被改写。
+  tests:
+    positive: tests/fixtures/rw.distributive_structure.positive.lean
+    negative: tests/fixtures/rw.distributive_structure.negative.lean
+- id: rw.expanded_notation
+  family: rw_failure
+  diagnosis: 展开平方、减法或负号结构后，原改写可以进行。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_expand_notation
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 比较目标里的幂、减号和负号，与原等式需要的运算形式。
+    L2: 同一个数学表达式可以有不同写法，但改写模式需要相应结构先出现。
+    L3: Lean 已确认整理平方、减法或负号的写法后，原等式能够用于改写；先找出隐藏的乘积或加上负数结构。
+  next_steps:
+    L1: 找出目标中的平方、减号或负号，看看它与要比较的表达式写法有什么不同。
+    L2: 在纸上把有关记号改写成乘积或加上负数的形式，再与图中的模式逐项比较。
+    L3: 先统一这一处记号的写法，再尝试原改写；检查需要的子表达式是否出现，项的顺序是否保持。
+  tests:
+    positive: tests/fixtures/rw.expanded_notation.positive.lean
+    negative: tests/fixtures/rw.expanded_notation.negative.lean
+- id: rw.simplifier_context
+  family: rw_failure
+  diagnosis: 原等式可通过简化器作用于当前选中的表达式。
+  trigger: {}
+  evidence_required:
+    - candidate: rw_simp_only
+      status: accepted
+      changed: true
+    - candidate: rw_reverse
+      status: rejected
+  hints:
+    L1: 检查关键表达式是否处在绑定变量或其他内部结构里。
+    L2: 直接改写未匹配成功，简化器使用同一等式的实验可以推进。
+    L3: Lean 已确认仅加入原等式进行简化能够推进；比较选中表达式的内部结构。
+  next_steps:
+    L1: 沿着目标的括号向里看，找到想替换的表达式，留意它是否位于函数或带变量的结构内部。
+    L2: 对照图中模式与内部表达式，确认原等式仍描述同一结构，问题可能出在使用方式。
+    L3: 尝试让简化过程使用你原有的等式，不增加新的事实；观察目标中那一层内部结构是否变化。
+  tests:
+    positive: tests/fixtures/rw.simplifier_context.positive.lean
+    negative: tests/fixtures/rw.simplifier_context.negative.lean

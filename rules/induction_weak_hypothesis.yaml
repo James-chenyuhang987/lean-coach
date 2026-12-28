@@ -1,0 +1,100 @@
+# Rules only fire when every required Lean experiment has the stated result.
+- id: induction.generalize_parameter
+  family: induction_weak_hypothesis
+  diagnosis: 将一个参数泛化后，原证明通过。
+  trigger: {}
+  evidence_required:
+    - candidate: induction_generalize_one
+      status: accepted
+      declarationPassed: true
+  hints:
+    L1: 比较递归步骤中参数的值是否与当前假设固定的值相同。
+    L2: 归纳假设只覆盖归纳时保留下来的参数范围。
+    L3: Lean 已确认泛化一个变化参数后，同一证明可以通过；检查这个参数为何需要改变。
+  next_steps:
+    L1: 对照归纳假设与失败那一步，圈出在递归调用中取值变了的参数。
+    L2: 查看归纳假设的完整类型，判断它允许这个参数任意取值，还是只接受当前固定值。
+    L3: 调整归纳前参数的处理，使该变化参数仍可任意取值；检查新归纳假设能否接受递归调用需要的值。
+  tests:
+    positive: tests/fixtures/induction.generalize_parameter.positive.lean
+    negative: tests/fixtures/induction.generalize_parameter.negative.lean
+- id: induction.generalize_together
+  family: induction_weak_hypothesis
+  diagnosis: 联合泛化候选参数后，原证明通过。
+  trigger: {}
+  evidence_required:
+    - candidate: induction_generalize_all
+      status: accepted
+      declarationPassed: true
+    - candidate: induction_generalize_one
+      status: rejected
+  hints:
+    L1: 比较递归步骤里的参数，检查哪些参数会发生变化。
+    L2: 已尝试的单参数泛化没有通过，联合泛化的对照实验通过。
+    L3: Lean 已确认联合泛化这些候选参数后，原证明通过；进一步检查哪些参数在递归中实际改变。
+  next_steps:
+    L1: 列出递归调用里的所有参数，与当前值逐项比较，标出每个发生变化的位置。
+    L2: 查看归纳假设允许变化的参数，检查是否只放开一个参数仍会留下其他固定值。
+    L3: 让这些需要变化的参数一起保留为任意值，再做原归纳；检查分支中的调用是否能提供全部新参数。
+  tests:
+    positive: tests/fixtures/induction.generalize_together.positive.lean
+    negative: tests/fixtures/induction.generalize_together.negative.lean
+- id: induction.revert_before_induction
+  family: induction_weak_hypothesis
+  diagnosis: 将参数移回目标后，原归纳分支结构通过。
+  trigger: {}
+  evidence_required:
+    - candidate: induction_revert
+      status: accepted
+      declarationPassed: true
+    - candidate: induction_generalize_one
+      status: rejected
+  hints:
+    L1: 检查分支接下来需要引入的对象是否已经在上下文里。
+    L2: 参数引入的时机影响归纳目标以及分支应接收的内容。
+    L3: Lean 已确认先把相关参数移回目标，再进行原来的归纳可以通过。
+  next_steps:
+    L1: 看看失败分支准备引入的对象，是否已经出现在上方的已知条件中。
+    L2: 比较归纳前的目标和分支目标，确认哪些对象应由每个分支自行引入。
+    L3: 在归纳前把相关参数移回目标，再沿用原分支步骤；检查分支是否重新出现需要引入的对象。
+  tests:
+    positive: tests/fixtures/induction.revert_before_induction.positive.lean
+    negative: tests/fixtures/induction.revert_before_induction.negative.lean
+- id: induction.change_variable
+  family: induction_weak_hypothesis
+  diagnosis: 对另一个结构递减的变量归纳后，原证明通过。
+  trigger: {}
+  evidence_required:
+    - candidate: induction_change_variable
+      status: accepted
+      declarationPassed: true
+  hints:
+    L1: 观察定义到底沿哪个输入缩小规模。
+    L2: 归纳变量需要与当前递归结构相对应。
+    L3: Lean 已确认改用另一个变量进行归纳后，原分支证明通过；对照定义的递归输入。
+  next_steps:
+    L1: 打开递归定义，找出递归调用中真正变小的那个输入。
+    L2: 把这个输入与当前选择的归纳变量比较，检查归纳假设是否描述了递归需要的较小情况。
+    L3: 改用与递归缩小方式一致的变量归纳，保留原分支思路；检查新的归纳假设能否用于失败位置。
+  tests:
+    positive: tests/fixtures/induction.change_variable.positive.lean
+    negative: tests/fixtures/induction.change_variable.negative.lean
+- id: induction.two_step
+  family: induction_weak_hypothesis
+  diagnosis: 两步归纳能够提供当前递归定义需要的假设。
+  trigger: {}
+  evidence_required:
+    - candidate: induction_two_step
+      status: accepted
+      declarationPassed: true
+  hints:
+    L1: 观察递归定义一次减少多少，以及有几个初始情况。
+    L2: 普通归纳提供的前一步信息可能不足以覆盖这次递归。
+    L3: Lean 已确认使用两个初始情况的归纳方式后，原证明通过；检查分支需要哪些较小情形。
+  next_steps:
+    L1: 查看定义的几个分支，分别数出初始情况，以及递归调用比当前输入小了多少。
+    L2: 列出当前分支需要的较小情况，对照归纳假设，找出还缺少哪一步的信息。
+    L3: 选择能覆盖两个初始情况并提供所需较小情况的归纳方式；检查每个分支是否获得足够的假设。
+  tests:
+    positive: tests/fixtures/induction.two_step.positive.lean
+    negative: tests/fixtures/induction.two_step.negative.lean
