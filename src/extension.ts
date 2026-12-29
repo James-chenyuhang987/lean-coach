@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import path from 'node:path';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { ExperimentRunner } from './lean/runner';
+import { searchLemmas } from './ui/search';
+import { ExperimentRunner, diagnosticKind } from './lean/runner';
 import { findProject } from './lean/environment';
 import { contains, declarationHeader, hasPlaceholder, maskSource, offsetAt, sliceRange } from './lean/source';
 import { classify, diagnose, loadRules } from './core/rules';
@@ -74,8 +75,8 @@ function modelInput(s: Session, diagnostic?: string, view?: HintViewModel): Sugg
 function failureMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (/Timeout/i.test(message)) return 'Lean 检查超时，暂时无法确认原因。可以稍后重新分析。';
-  if (/首版已验证|未找到.*Lean|本地依赖|Mathlib 编译缓存|受信任|未找到 lakefile|可靠 Lean tactic 状态/.test(message)) return message;
-  if (/toolchain.*not installed|no default toolchain/i.test(message)) return '本地缺少 Lean 4.30.0 工具链，请先准备课程环境，再重新分析。';
+  if (/此工具链|未找到.*Lean|本地依赖|Mathlib 编译缓存|受信任|未找到 lakefile|可靠 Lean tactic 状态/.test(message)) return message;
+  if (/toolchain.*not installed|no default toolchain/i.test(message)) return '本地缺少项目指定的 Lean 工具链，请先安装对应版本。';
   return '暂时未能取得可靠的 Lean 检查结果。可以重新分析；详细信息保存在本机的 Lean Coach 输出窗口。';
 }
 
@@ -183,7 +184,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       } else {
         const input = modelInput(s, view.originalDiagnostic, view);
         const text = await requestModelSuggestion(profile, input, request.signal, 60000, {
-          plain: mine.memory.prefs.plain, visual: mine.memory.prefs.visual, recall: view.debug?.recall,
+          plain: mine.memory.prefs.plain, visual: mine.memory.prefs.visual, recall: view.debug?.recall, coaching:view.debug?.coaching,
           repair: mine.memory.prefs.reveal ? recommended(s.checks)?.code : undefined
         });
         if (!request.signal.aborted) s.modelSuggestion = { status: 'ready', text };
@@ -233,6 +234,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         if (current(s, signal) && s.version === version) publishHint(s, guidedView(s, base));
       }
     }
+  }
+
+  async function search() {
+    const s=session, snapshot=s?.snapshot, runner=s?.runner;
+    const editor=vscode.window.activeTextEditor;
+    if(!s || !snapshot || !runner || s.finished || lastView?.trialVersion!==s.version ||
+       lastView.trial?.status==='running' || (editor && editor.document.uri.toString()!==s.uri))
+      return searchLemmas();
+    const version=s.version, signal=s.abort.signal;
+    return searchLemmas({snapshot,
+      live:()=> current(s,signal) && s.snapshot===snapshot && s.version===version && lastView?.trialVersion===version &&
+        lastView.trial?.status!=='running' && vscode.workspace.isTrusted,
+      inspect:name=>runner.inspectName(snapshot,name,signal),
+      check:code=>tryStep(code,version)
+    });
   }
 
   async function tryStep(code: string, version: number): Promise<void> {
@@ -331,6 +347,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       debug: s.snapshot && ['hint','unknown'].includes(view.status) ? debugInfo(s.snapshot,s.diagnosis,mine.memory,s.entry) : undefined,
       canApply: mode === 'debug' && view.status === 'hint' && !!applicable(s) && s.trial?.status !== 'running',
       checks: view.status === 'hint' ? s.checks : undefined,
+      leanVersion: typeof s.snapshot?.facts.leanVersion==='string' ? s.snapshot.facts.leanVersion : undefined,
+      beforeGoals:view.status==='hint' && s.snapshot?.documentVersion===s.version ? s.snapshot?.goals : undefined,
       currentTactic: view.status === 'hint' ? s.snapshot?.tactic : undefined,
       source: { label: path.basename(vscode.Uri.parse(s.uri).fsPath), line: s.position.line + 1 },
       canRevealSource: true,
@@ -355,7 +373,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     };
     lastView = view;
     if (!panel) panel = new CoachPanel(context, {
-      mine: () => mine.open(), applyRepair,
+      mine: () => mine.open(), applyRepair, search,
       switchMode: () => { void switchMode(); },
       settings: () => { void configureModel(); }, askModel: () => { void askModel(); }, cancelModel,
       requestGuidance: () => { if (session && lastView?.canRequestGuidance && lastView.guidanceRequest?.status !== 'loading') {
@@ -507,6 +525,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       if (s.snapshot?.documentVersion !== s.version) s.snapshot = undefined;
       s.diagnosis = undefined;
       s.diagnostic = selected?.message ?? s.snapshot?.diagnostic.message;
+      // The editor may have a usable diagnostic even if the project's RPC
+      // protocol is unavailable. Never use the previous proof state here.
+      if (selected?.severity === 1 && vscode.workspace.isTrusted &&
+          vscode.languages.getDiagnostics(vscode.Uri.parse(s.uri)).some(d=>
+            d.severity===vscode.DiagnosticSeverity.Error && d.message===selected.message &&
+            d.range.start.line===selected.range.start.line && d.range.start.character===selected.range.start.character &&
+            d.range.end.line===selected.range.end.line && d.range.end.character===selected.range.end.character)) {
+        const snapshot: AnalysisSnapshot = {
+          uri:s.uri, source:s.source, position:s.position, documentVersion:s.version,
+          projectRoot:'',environmentFingerprint:'editor',diagnostic:selected,goals:[],lemmas:[],tactic:'',
+          facts:{editorOnly:true,hasCurrentDiagnostic:true,diagnosticKind:diagnosticKind(selected.message)}
+        };
+        s.snapshot=snapshot;
+        s.runner=undefined; s.checks=undefined; s.tacticRange=undefined; s.declarationRange=undefined;
+        s.entry=record(mine.memory,hintContextKey(snapshot,undefined),snapshot);
+        if(s.entry){mine.save();sidebar.refresh();}
+        render({sessionId:s.id,status:'unknown',title:'编辑器诊断',layer:1,canAdvance:false,
+          text:failureMessage(error),originalDiagnostic:selected.message,
+          notice:'仅使用编辑器报错，未运行证明验证。'+failureMessage(error)});
+        return;
+      }
       s.analysisFailure = failureMessage(error);
       await showLayer(s, signal);
     }
@@ -636,6 +675,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       }
     }),
     vscode.languages.onDidChangeDiagnostics(() => lensChanged.fire()),
+    vscode.commands.registerCommand('leanCoach.search',search),
     vscode.commands.registerCommand('leanCoach.mine', () => mine.open()),
     vscode.commands.registerCommand('leanCoach.applyRepair', applyRepair),
     vscode.commands.registerCommand('leanCoach.switchMode', switchMode),
@@ -656,7 +696,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     vscode.commands.registerCommand('leanCoach.clearLogs', async () => { await logger.clear(); void vscode.window.showInformationMessage('Lean Coach 的本地日志已清理。'); }),
     vscode.workspace.onDidChangeTextDocument(event => {
       const s = session; if (!s || event.document.uri.toString() !== s.uri || event.contentChanges.length === 0) return;
-      if (s.finished) { finish('replaced'); return; }
+      if (s.finished || s.snapshot?.facts.editorOnly) { finish('replaced'); return; }
       // Lock trials immediately. Keep a completed lesson private until Lean
       // confirms the same declaration, goal, context and diagnostic.
       clearModel(s, true);

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { defaults, recent, type Entry, type Memory } from '../core/debug';
+import { schedule } from '../core/review';
 import { memoryHtml } from './memory';
 
 export class Profile implements vscode.Disposable {
@@ -28,6 +29,11 @@ export class Profile implements vscode.Disposable {
     panel.onDidDispose(()=>{this.panel = undefined;});
     panel.webview.onDidReceiveMessage(async m=>{
       if (!m || this.panel!==panel) return;
+      if (m.type==='schedule' && typeof m.again==='boolean') {
+        if(schedule(this.memory,m.key,m.at,m.again)) this.save();
+        else this.draw();
+        return;
+      }
       if (m.type==='back') { panel.dispose(); this.back(); return; }
       if (m.type==='pref' && Object.prototype.hasOwnProperty.call(defaults,m.key) && typeof m.value==='boolean') {
         this.memory.prefs[m.key as keyof typeof defaults] = m.value;

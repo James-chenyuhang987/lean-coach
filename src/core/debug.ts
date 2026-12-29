@@ -16,7 +16,7 @@ export const errors = {
 export type Issue = keyof typeof errors;
 export const topics = ['exact','apply','rw','intro','simp','induction','其他'] as const;
 export type Topic = typeof topics[number];
-export interface Entry { variant?: Variant; key: string; topic: Topic; issue: Issue; at: number; fixed: boolean }
+export interface Entry { review?: {due:number;stage:number}; variant?: Variant; key: string; topic: Topic; issue: Issue; at: number; fixed: boolean }
 const variantLabels: Record<Variant,string> = {
   intersection:'交集的两个条件', difference:'差集的排除条件', complement:'补集与否定', setOf:'按条件定义的集合',
   buildPair:'构造合取', buildIff:'证明双向等价', everyIndex:'大交集的任意下标', range:'值域中的原像',
@@ -28,7 +28,7 @@ export const defaults = { enabled:true, plain:true, visual:true, recall:true, re
 export type Preferences = typeof defaults;
 export interface Memory { rows: Entry[]; prefs: Preferences }
 export interface DebugInfo {
-  issue: Issue; variant?: Variant;
+  issue: Issue; variant?: Variant; coaching?: 'repeat'|'revisit'|'stuck';
   title: string; why: string; compare?: [string, string, string, string]; recall?: string; prefs: Preferences;
 }
 
@@ -44,7 +44,7 @@ export function classifyIssue(s: AnalysisSnapshot, d?: Diagnosis): Issue {
   if (d?.signature.family === 'induction_weak_hypothesis') return 'induction';
   if (d?.signature.family === 'simp_unsolved_goals') return 'simplify';
   if (d?.signature.family === 'algebra_failure') return 'algebra';
-  if (/^Unknown (identifier|constant|tactic)/i.test(s.diagnostic.message)) return 'name';
+  if (/^Unknown (identifier|constant|tactic|declaration)/i.test(s.diagnostic.message)) return 'name';
   if (/^unexpected /i.test(s.diagnostic.message)) return 'syntax';
   if (s.facts.diagnosticKind === 'unsolved_goals') return 'pending';
   if (d?.signature.family === 'rw_failure' || String(s.facts.diagnosticKind).startsWith('rw_')) return 'pattern';
@@ -75,6 +75,14 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
   const variant = variantFor(issue,s.facts);
   const prior = prefs.recall && prefs.enabled ? recent(memory.rows).filter(r => r !== entry && r.issue === issue && r.variant === variant) : [];
   const recall = prior.length && issue !== 'other' ? `近 30 天还遇到过 ${prior.length} 次「${issueLabel({issue,variant})}」，其中 ${prior.filter(r=>r.fixed).length} 次已确认修复。` : undefined;
+  if (recall) {
+    const coaching = prior.at(-1)?.fixed ? 'revisit' : prior.length>=2 ? 'stuck' : 'repeat';
+    // No individual exercise or past source is sent to the model.
+    return describe(s,d,prefs,issue,variant,recall,coaching);
+  }
+  return describe(s,d,prefs,issue,variant);
+}
+function describe(s: AnalysisSnapshot, d: Diagnosis | undefined, prefs:Preferences, issue: Issue, variant:Variant|undefined, recall?:string, coaching?:DebugInfo['coaching']):DebugInfo {
   const goal = s.goals[0];
   const f = s.facts;
   const target = f.rwLocation === 'hypothesis' ? goal?.hypotheses.find(h => h.name === f.rwHypothesis)?.type : goal?.type;
@@ -109,7 +117,7 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
   if (issue === 'iff' && f.goalHead !== 'Iff') copy.iff = '核对已有条件在等价式的哪一侧。从左推右用 mp，从右推左用 mpr。';
   if (issue === 'pair' && f.goalHead !== 'And') copy.pair = '已有的合取包含两份证据。用 .1 取左边，用 .2 取右边。';
   if (issue === 'order' && f.goalLastForm === 'HPow.hPow') copy.order = '先检查右侧的幂次。如果它是实数的平方，就可以直接用平方非负。';
-  const info: DebugInfo = { issue, variant, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
+  const info: DebugInfo = { issue, variant, coaching, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
   if (f.stateSelection === 'after-unsolved' && goal) {
     info.title = '继续证明剩余目标';
     if (prefs.plain && issue !== 'pending') info.why = '保留上一步。' + info.why;

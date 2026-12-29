@@ -1,3 +1,4 @@
+import { goalFlow } from './flow';
 import { drillScript } from './drill';
 import type { Binder, BoxSpec, CompletedTrial, GoalComparison, HintViewModel } from '../core/types';
 
@@ -82,13 +83,14 @@ function renderComparison({ before, after }: GoalComparison): string {
   </div>`;
 }
 
-function renderTrialResult(trial: CompletedTrial, previous = false): string {
+function renderTrialResult(trial: CompletedTrial, previous = false, visual = false): string {
   return `<section class="trial-result">
     <h3${previous ? '' : ' id="trial-result-title" tabindex="-1"'}>${previous ? '上一次的结果' : '本次检查结果'}</h3>
     <pre><code>${escapeHtml(trial.code)}</code></pre>
     <p>${escapeHtml(trial.message)}</p>
     ${trial.diagnostic ? `<details><summary>查看 Lean 报错</summary><pre>${escapeHtml(trial.diagnostic)}</pre></details>` : ''}
     ${trial.comparison?.after.length ? `<p>下一目标 <code>${escapeHtml(trial.comparison.after[0].type)}</code></p>` : ''}
+    ${visual && trial.canCopy && trial.comparison ? goalFlow(trial.comparison,trial.code) : ''}
     ${trial.comparison ? `<details><summary>对照修改前后</summary>${renderComparison(trial.comparison)}</details>` : ''}
     <p>${escapeHtml(trial.nextStep)}</p>
     ${trial.canCopy ? `<button type="button" class="secondary" data-copy-trial="${escapeHtml(trial.id)}">复制这次写法</button>` : ''}
@@ -109,7 +111,7 @@ function renderTrial(view: HintViewModel): string {
       <button type="submit"${running ? ' disabled' : ''}>用 Lean 检查</button>
     </form>
     ${running ? '<p role="status">正在检查这一步…</p>' : ''}
-    ${trial?.status === 'done' ? renderTrialResult(trial) : ''}
+    ${trial?.status === 'done' ? renderTrialResult(trial,false,!!view.debug?.prefs.visual) : ''}
     ${view.previousTrial ? `<details data-persist="previous-trial"><summary>对照上一次尝试</summary>${renderTrialResult(view.previousTrial, true)}</details>` : ''}
   </details>`;
 }
@@ -189,7 +191,7 @@ export function renderPanelHtml(view: HintViewModel, nonce: string, cspSource: s
   const verification = hint && view.verification ? `<section class="verification-step" aria-labelledby="verification-step-title"><h2 id="verification-step-title">修改后如何验证</h2><p>${escapeHtml(view.verification)}</p></section>` : '';
   const comparison = view.comparison ? `<section class="edit-comparison" aria-labelledby="edit-comparison-title"><h2 id="edit-comparison-title">Lean 检查前后对比</h2>${renderComparison(view.comparison)}</section>` : '';
   const lastLayer = hint && view.layer === 3 ? '<p class="muted">还卡着？可以把试写结果给老师或同学看。</p>' : '';
-  const source = view.source ? `<div class="source">${escapeHtml(view.source.label)} · 第 ${Math.max(1, Math.trunc(view.source.line))} 行</div>` : '';
+  const source = view.source ? `<div class="source">${escapeHtml(view.source.label)} · 第 ${Math.max(1, Math.trunc(view.source.line))} 行${view.leanVersion ? ' · Lean '+escapeHtml(view.leanVersion) : ''}</div>` : '';
   const notice = view.notice ? `<div class="notice-row"><p class="notice" role="status">${escapeHtml(view.notice)}</p></div>` : '';
   const guidanceLoading = view.guidanceRequest?.status === 'loading';
   const next = view.canAdvance && hint ? `<button id="next"${view.layer === 2 && view.everyday ? ' class="secondary"' : ''}${guidanceLoading ? ' disabled' : ''}>${view.layer === 1 ? '给个提示' : '再具体一点'}</button>` : '';
@@ -241,7 +243,7 @@ ${beginner && guidanceNote ? `<p class="muted guidance-note" role="status">${gui
 ${notice}<div class="layout">
 <section class="teaching" aria-label="教练提示">${lesson}${hint && comparison ? `<details><summary>刚才哪儿变了？</summary>${comparison}</details>` : comparison}
 ${view.guidanceRequest?.status === 'error' ? `<p class="notice" role="alert">${escapeHtml(view.guidanceRequest.text)}</p>` : ''}
-<div class="actions tools">${hint && beginner ? '' : reveal}${beginner ? guidanceControls : ''}${retry}</div>
+<div class="actions tools">${!beginner && view.trialVersion!==undefined ? '<button class="secondary" id="searchLemma">查引理</button>':''}${hint && beginner ? '' : reveal}${beginner ? guidanceControls : ''}${retry}</div>
 ${hint && beginner ? '<p class="interaction-note">试写通过后，把指令粘贴回左侧编辑器。</p>' : ''}
 </section>
 <section class="follow-up" aria-label="尝试与参考">${beginner ? lastLayer : ''}
@@ -269,6 +271,9 @@ for(const details of document.querySelectorAll('details[data-persist]')){
 }
 function send(type){vscode.postMessage({type,sessionId});}
 const trialVersion = ${JSON.stringify(view.trialVersion ?? null)};
+document.getElementById('searchLemma')?.addEventListener('click',()=>{
+  vscode.postMessage({type:'search',sessionId,version:trialVersion});
+});
 document.getElementById('applyRepair')?.addEventListener('click',event=>{
   event.currentTarget.disabled=true;
   vscode.postMessage({type:'applyRepair',sessionId,version:trialVersion});
@@ -297,7 +302,9 @@ if (trialPanel && trialInput) {
     else trialInput.focus();
   });
   const resultTitle = document.getElementById('trial-result-title');
-  if (resultTitle && state.focusTrialVersion === trialVersion) {
+  const trialId = ${view.trial?.status==='done' ? JSON.stringify(view.trial.id).replace(/</g,'\\u003c') : 'null'};
+  if (resultTitle && (state.focusTrialVersion === trialVersion || (trialId && state.seenTrial!==trialId))) {
+    state.seenTrial=trialId;
     trialPanel.open = true;
     resultTitle.focus();
     delete state.focusTrialVersion;

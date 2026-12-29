@@ -73,6 +73,13 @@ pre { max-width:100%; padding:11px 13px; border-radius:9px; background:var(--cod
 .teaching,.follow-up,.notice-row { padding-inline:var(--space) }
 .header-nav{display:flex;gap:6px}
 .header-nav button,#switchMode{padding:5px 10px;font:500 13px var(--vscode-font-family,sans-serif);letter-spacing:0;min-height:30px}
+.proof-flow code{display:block;min-width:0;color:var(--ink)}
+.proof-flow .flow-start,.proof-flow li,.flow-end{display:grid;gap:5px;padding:9px;background:var(--tile);border:1px solid var(--edge);border-radius:8px}
+.proof-flow .flow-step{display:flex;align-items:baseline;gap:8px;padding:8px;color:var(--brand)}
+.proof-flow ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;list-style:none;margin:0;padding:0}
+.proof-flow li{min-width:0;border-top:2px solid var(--ok)}
+.flow-end{color:var(--ok)}
+.bench meter{display:block;width:100%;height:9px;margin:4px 0 8px}
 .task.debug{margin-top:16px;gap:12px}
 .debug .broken{border-left-color:var(--danger);color:var(--danger)}
 .pair{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-items:baseline}

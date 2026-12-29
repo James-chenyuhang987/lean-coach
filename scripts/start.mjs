@@ -11,7 +11,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = path.resolve(process.env.LEAN_COACH_PROJECT ?? path.join(root, '../AI4Maths_副本/mathematics_in_lean'));
 const playground = path.join(root, 'playground');
 const workspace = path.join(root, '.cache/launch/Lean Coach.code-workspace');
-const toolchain = 'leanprover/lean4:v4.30.0';
 const env = {
   ...process.env,
   PATH: [path.join(os.homedir(), '.elan/bin'), '/opt/homebrew/bin', '/usr/local/bin', process.env.PATH ?? ''].join(path.delimiter)
@@ -49,13 +48,12 @@ async function main() {
   ].filter(Boolean));
   if (!code) throw new Error('未找到 VS Code。请先安装，或通过 LEAN_COACH_VSCODE_CLI 指定它的 code 启动脚本。');
   const elan = program('elan');
-  if (!elan) throw new Error('未找到 elan。请先准备 Lean 4.30.0 环境。');
+  if (!elan) throw new Error('未找到 elan。请先准备 项目指定的 Lean 环境。');
 
   console.log('1/3 检查 VS Code、Lean 和课程依赖……');
   await required(path.join(project, 'lean-toolchain'), `未找到课程项目：${project}\n可用 LEAN_COACH_PROJECT 指定 mathematics_in_lean 的位置。`);
-  if ((await readFile(path.join(project, 'lean-toolchain'), 'utf8')).trim() !== toolchain) {
-    throw new Error('当前课程项目不是 Lean 4.30.0；请使用与插件兼容的课程环境。');
-  }
+  const toolchain = (await readFile(path.join(project, 'lean-toolchain'), 'utf8')).trim();
+  if (!toolchain || /^-|[\s\0]/.test(toolchain)) throw new Error('请检查 lean-toolchain 中的工具链名称。');
   // Explicit elan run never installs a missing toolchain while starting the app.
   run(elan, ['run', toolchain, 'lean', '--version'], project, true);
   const installed = run(code, ['--list-extensions'], root, true).toLowerCase().split(/\r?\n/);

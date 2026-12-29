@@ -196,3 +196,22 @@ it('sends a short Debug prompt with only the selected historical summary', async
   expect(body).toContain('近 30 天还遇到过 2 次');
   expect(JSON.parse(body).messages[0].content).toContain('最多两句');
 });
+
+it('adapts the brief explanation to confirmed or recurring problems only when recall is enabled',async()=>{
+  const prompts:string[]=[];
+  const url=await endpoint((req,res)=>{
+    let body='';
+    req.on('data',part=>{body+=part;});
+    req.on('end',()=>{
+      prompts.push(JSON.parse(body).messages[0].content);
+      res.end(JSON.stringify({choices:[{message:{content:'Nat.zero_add 寻找左边的零，但 a + 0 中零在右边。'}}]}));
+    });
+  });
+  for(const coaching of ['revisit','stuck',undefined] as const) {
+    await requestModelSuggestion({endpoint:url,model:'test'}, {code:'rw [Nat.zero_add]',diagnostic:'rewrite failed',goal:'a + 0 = a'},undefined,10000,
+      {plain:true,visual:true,recall:coaching?'近 30 天还遇到过 2 次':undefined,coaching});
+  }
+  expect(prompts[0]).toContain('可复用的判断标准');
+  expect(prompts[1]).toContain('最小差异');
+  expect(prompts[2]).toContain('只谈本次错误');
+});

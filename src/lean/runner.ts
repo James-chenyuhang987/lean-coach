@@ -8,6 +8,7 @@ import type { AnalysisSnapshot, Candidate, CoachSettings, Diagnostic, Experiment
 interface DocumentState { uri: string; text: string; version: number; diagnostics: Diagnostic[]; mapping: ReturnType<typeof injectHelper> }
 export class ExperimentRunner implements ExperimentPort {
   private server?: LeanServer;
+  private version = '';
   private document?: DocumentState;
   private tail: Promise<unknown> = Promise.resolve();
   private generation = 0;
@@ -23,6 +24,7 @@ export class ExperimentRunner implements ExperimentPort {
   private async initialize(): Promise<void> {
     if (this.server) return;
     const prepared = await prepareHelper(this.projectRoot, this.extensionRoot, this.cacheRoot, this.settings.initializationTimeoutMs);
+    this.version = prepared.version;
     this.environmentFingerprint = `${prepared.fingerprint}:${this.generation}`;
     const server = new LeanServer(this.projectRoot, this.settings.initializationTimeoutMs, prepared.env, this.log);
     try { await server.start(); this.server = server; } catch (e) { server.dispose(); throw e; }
@@ -84,7 +86,7 @@ export class ExperimentRunner implements ExperimentPort {
       return {
         ...snapshot, uri, source, documentVersion: version, position, diagnostic: error,
         projectRoot: this.projectRoot, environmentFingerprint: this.environmentFingerprint,
-        facts: { ...snapshot.facts, diagnosticKind: diagnosticKind(error.message), hasDiagnostic: !!currentDiagnostic,
+        facts: { ...snapshot.facts, leanVersion:this.version, diagnosticKind: diagnosticKind(error.message), hasDiagnostic: !!currentDiagnostic,
           hasCurrentDiagnostic: !!(currentDiagnostic ?? pointedDiagnostic), hasErrorsInDeclaration }
       };
     });

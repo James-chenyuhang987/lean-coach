@@ -10,6 +10,7 @@ export interface CoachPanelCallbacks {
   revealSource(): void;
   diagramViewed(): void;
   mine(): void;
+  search(): Promise<void>;
   applyRepair(version: number): Promise<void>;
   switchMode(): void;
   settings(): void;
@@ -48,6 +49,10 @@ export class CoachPanel implements vscode.Disposable {
       if (data.type === 'applyRepair') {
         if (this.view.canApply && typeof data.version === 'number' && this.view.trialVersion === data.version)
           void callbacks.applyRepair(data.version);
+        return;
+      }
+      if (data.type === 'search') {
+        if (this.view.trialVersion !== undefined && data.version===this.view.trialVersion) void callbacks.search();
         return;
       }
       if (data.type === 'tryStep') {

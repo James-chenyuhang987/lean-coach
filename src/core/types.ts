@@ -118,10 +118,12 @@ export interface HintContent {
 }
 export type CoachMode = 'beginner' | 'debug' | 'engineer';
 export interface HintViewModel {
+  leanVersion?: string;
   mode?: CoachMode;
   debug?: import("./debug").DebugInfo;
   canApply?: boolean;
   checks?: Array<ExperimentResult & {code: string; block: boolean}>;
+  beforeGoals?: Goal[];
   currentTactic?: string;
   lesson?: import('./lesson').Lesson;
   sessionId: string; status: 'idle' | 'analyzing' | 'hint' | 'unknown' | 'resolved' | 'cancelled' | 'error';

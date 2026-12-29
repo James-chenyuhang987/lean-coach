@@ -1,3 +1,4 @@
+import { reviewQueue } from '../core/review';
 import { drillScript, renderDrill } from './drill';
 import { errors, issueLabel, recent, topics, type Entry, type Issue, type Memory } from '../core/debug';
 import { escapeHtml as esc, logo } from './markup';
@@ -16,6 +17,19 @@ function review(rows: Entry[], single = false) {
 export function memoryHtml(memory: Memory, nonce: string, version?: string, selected?: Entry) {
   const { prefs } = memory;
   const rows = recent(memory.rows);
+  const now=Date.now();
+  const queue=reviewQueue(memory,now);
+  const due=queue.filter(i=>i.due<=now);
+  const next=queue[0];
+  const practice=next ? `<section class="task today">
+    <h2>错题复习 · ${due.length} 类待练</h2>
+    ${due.length ? `<p>${esc(issueLabel(next.entry))} · 近 30 天遇到 ${next.count} 次</p>
+      ${renderDrill(next.entry)}
+      <div class="choices" data-schedule="${esc(next.entry.key)}" data-time="${next.entry.at}" hidden>
+        ${next.days>1 && now+next.days*86400000 < next.entry.at+30*86400000 ? `<button id="later">${next.days} 天后复习</button>` : ''}
+        <button class="secondary" id="again">明天再练</button>
+      </div>` : `<p>下次复习　${new Date(next.due).toLocaleString('zh-CN')} · ${esc(issueLabel(next.entry))}</p>`}
+    </section>` : '';
   const record = selected && rows.includes(selected) ? selected : undefined;
   const counts = (issue: Issue) => rows.filter(r=>r.issue === issue);
   const frequent = (Object.keys(errors) as Issue[]).filter(i=>counts(i).length)
@@ -44,6 +58,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   button.leaf{justify-content:space-between}button.leaf:hover:enabled,button.leaf[aria-pressed=true]{border-color:var(--brand);background:var(--soft);color:var(--ink)}
   .leaf small{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
   label,input{cursor:pointer;accent-color:var(--brand)}.all{margin-top:14px}.timeline{color:var(--muted);display:grid;gap:5px}.timeline strong{color:var(--ok)}
+  .today{margin-bottom:16px}.today [hidden]{display:none}
   #review{margin-top:16px}#review button{justify-self:start}.choices{justify-content:start}
   @media(max-width:910px){.map{grid-template-columns:1fr;gap:22px;padding:18px 12px}.branch,.skills{grid-area:auto;margin:0 0 0 7%;grid-template-columns:max-content 1fr;gap:26px}.skills h2{order:0}#root{grid-area:auto;justify-self:start}.branch h2{font-size:.92em}.leaf{padding:8px}.branch{font-size:.96em}}
   </style></head><body><main>
@@ -51,6 +66,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   <h1>我的学习记忆</h1>
   <div class="sub"><p class="muted">当前工作区 · 近 30 天　数字表示已修复 / 诊断次数</p>
     <label><input type="checkbox" data-pref="enabled" ${prefs.enabled?'checked':''}> 记录学习记忆</label></div>
+  ${practice}
   <div class="map"><svg aria-hidden="true"></svg>
   <h2 id="root">我的 Lean<small>${rows.length} 次诊断</small></h2>
   ${branch('知识点','skills',visible.map(t=>leaves('topic-'+t,t,rows.filter(r=>r.topic===t))).join(''))}
@@ -60,7 +76,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   ${record ? `<template id="selected"><h2>历史诊断 · ${esc(issueLabel(record))}</h2>${review([record],true)}</template>` : ''}
   <section id="review" class="task" aria-live="polite" tabindex="-1"><h2>最近记录</h2>${review(rows)}</section>
   ${[...visible.map(t=>[`topic-${t}`,t,rows.filter(r=>r.topic===t)] as const),...frequent.map(i=>[`error-${i}`,errors[i],counts(i)] as const)].map(([key,label,list])=>`<template id="${key}"><h2>${label}</h2>${review(list)}</template>`).join('')}
-  <details class="all"><summary>管理记忆</summary><p>本工作区最多保留 300 条。只记录分类、时间、修复结果和去重标识。暂停后停止记录和引用。独立的本地日志可从命令面板清理。</p>
+  <details class="all"><summary>管理记忆</summary><p>本工作区最多保留 300 条。只记录分类、时间、修复结果、复习安排和去重标识。暂停后停止记录和引用。独立的本地日志可从命令面板清理。</p>
   <div class="choices">${frequent.map(i=>leaves('error-'+i,errors[i],counts(i))).join('')}</div>
   <button id="clear" class="quiet">清空学习记忆</button></details>
   </main><script nonce="${nonce}">
@@ -100,6 +116,16 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   else select(api.getState()?.key,false);
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.drill && b.closest('.today')){
+      const menu=document.querySelector('[data-schedule]');
+      menu.hidden=false;
+      const later=menu.querySelector('#later');if(later)later.hidden=b.dataset.drill!=='yes';
+      const again=menu.querySelector('#again');again.dataset.advance=String(b.dataset.drill==='yes' && !later);
+    }
+    if(['later','again'].includes(b.id)){
+      const el=b.closest('[data-schedule]');
+      api.postMessage({type:'schedule',key:el.dataset.schedule,at:Number(el.dataset.time),again:b.id==='again' && b.dataset.advance!=='true'});
+    }
     if(b.dataset.select)select(b.dataset.select,true);
     if(b.dataset.forget)api.postMessage({type:'forget',key:b.dataset.forget,at:Number(b.dataset.at)});
     if(['back','clear'].includes(b.id))api.postMessage({type:b.id});

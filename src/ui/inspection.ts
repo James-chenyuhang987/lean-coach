@@ -1,3 +1,4 @@
+import { goalFlow } from './flow';
 import type { HintViewModel } from '../core/types';
 import { renderDrill } from './drill';
 import { alternatives, rankedRepairs } from '../core/debug';
@@ -45,6 +46,7 @@ export function renderInspection(view: HintViewModel): string {
       ${repair.closed ? esc(meaning(repair.code)) : ''}
       ${repair.remainingGoals.length ? `<p>还剩 ${repair.remainingGoals.length} 个目标，先证明　<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
       ${view.canApply && view.trialVersion !== undefined ? '<button id="applyRepair">应用修改</button>' : repair.block ? '需要替换整个归纳段，请在编辑器核对。' : '请在编辑器中核对并修改。'}
+      ${info?.prefs.visual && view.beforeGoals?.length && !repair.block ? goalFlow({before:view.beforeGoals,after:repair.remainingGoals},repair.code) : ''}
     ${compare}</section>` : '';
     return `<div class="task debug">
       <h1>${esc(info?.title ?? view.title)}</h1>
@@ -63,11 +65,15 @@ export function renderInspection(view: HintViewModel): string {
       ${info ? renderDrill(info,!!info.recall) : ''}
     </div>`;
   }
+  const total=checks.reduce((n,c)=>n+c.durationMs,0);
+  const slowest=checks.reduce((max,c)=>Math.max(max,c.durationMs),0);
+  const failures=checks.filter(c=>c.status==='timeout'||c.status==='error');
   const row = (c: typeof checks[number]) => {
     const result = c.status === 'accepted'
       ? c.closed ? '当前目标已关闭' : c.changed ? '目标或条件有变化' : '没有进展'
       : { timeout: '超时', error: '检查失败', rejected: '未通过' }[c.status];
-    return `<section><p class="muted">${c.block ? '整段替换 · ' : ''}${result} · ${c.durationMs} ms</p>
+    return `<section class="bench"><p class="muted">${c.block ? '整段替换 · ' : ''}${result} · ${c.durationMs} ms${c.durationMs===slowest && slowest>0?' · 最慢':''}</p>
+      <meter min="0" max="${Math.max(1,slowest)}" value="${c.durationMs}" aria-label="相对检查耗时"></meter>
       <pre><code>${esc(c.code)}</code></pre>
       ${c.remainingGoals.map(g => `<p><code>⊢ ${esc(g.type)}</code></p>`).join('')}
       ${c.message && c.status !== 'accepted' ? `<details><summary>实验报错</summary><pre>${esc(c.message)}</pre></details>` : ''}</section>`;
@@ -75,6 +81,9 @@ export function renderInspection(view: HintViewModel): string {
   return `<div class="task"><h2>Lean 实验记录</h2>
     ${view.currentTactic ? `<code>${esc(view.currentTactic)}</code>` : ''}
     <p>${checks.length} 次检查 · ${progress.length} 次有进展</p>
+    ${checks.length ? `<p>候选累计 ${total} ms · 超时或异常 ${failures.length} 次</p>
+      ${failures.length?'<p class="muted">超时或异常无法判定写法对错，可单独试写或在设置里调整候选超时。</p>':''}
+      <details><summary>按耗时排查</summary>${[...checks].sort((a,b)=>b.durationMs-a.durationMs).map(c=>`<p>${c.durationMs} ms　<code>${esc(c.code)}</code></p>`).join('')}</details>` : ''}
     ${checks.map(row).join('')}
   </div>`;
 }

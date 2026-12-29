@@ -132,6 +132,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
     return [
       mode('debug','Debug 模式','debug-alt','看报错和 Lean 验证过的改法'),
       mode('engineer','工程师模式','tools','查看候选实验、耗时和剩余目标'),
+      row('search','查引理','search','leanCoach.search'),
       row('memory','我的学习记忆','type-hierarchy','leanCoach.mine'), history, settings, file,
     ];
   }

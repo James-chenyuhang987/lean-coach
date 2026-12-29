@@ -27,6 +27,7 @@ async function host() {
   let diagnosisRule = 'orientation';
   let inputIssue = false;
   let throwSnapshot = false;
+  let editorError=false;
   let unknownError = false;
   let closeCoachPanel: () => void = () => {};
   let storyControls: CoachPanelCallbacks;
@@ -86,7 +87,7 @@ async function host() {
     env: { clipboard: { writeText: writeClipboard } },
     window: { activeTextEditor: undefined, visibleTextEditors: [{ document, viewColumn: 1 }], createOutputChannel: () => ({ appendLine() {}, dispose() {} }), showInformationMessage: vi.fn(), showTextDocument: vi.fn() },
     commands: { registerCommand: (id: string, action: (...args: any[]) => any) => { commands.set(id, action); return noop(); } },
-    languages: { getDiagnostics: () => [], onDidChangeDiagnostics: noop, registerCodeLensProvider: noop },
+    languages: { getDiagnostics: () => editorError?[{message:'type mismatch',severity:0,range:new Range(new Position(2,2),new Position(2,17))}]:[], onDidChangeDiagnostics: noop, registerCodeLensProvider: noop },
     workspace: {
       textDocuments: [document],
       isTrusted: true, getConfiguration: () => ({ get: (name: string, fallback: any) => name === 'logging.enabled' ? true : fallback }),
@@ -104,7 +105,7 @@ async function host() {
   };
   const injected: Record<string, unknown> = {
     vscode, 'node:path': path, 'node:crypto': crypto, 'node:fs/promises': fs,
-    './lean/runner': { ExperimentRunner: FakeRunner }, './lean/environment': { findProject: async () => '/course' }, './lean/source': sourceHelpers,
+    './lean/runner': { ExperimentRunner: FakeRunner,diagnosticKind:()=> 'type_mismatch' }, './lean/environment': { findProject: async () => '/course' }, './lean/source': sourceHelpers,
     './core/rules': { loadRules: async () => [], classify: () => unknownError ? undefined : signature, diagnose: () => ({ signature,
       ...(inputIssue ? { inputIssue: 'rewrite_non_equality' } : { rule: { ...rule, id: diagnosisRule } }), evidence: [], facts: {} }) },
     './core/mil': { debugCandidates: () => [] }, './core/session': sessionHelpers,
@@ -116,6 +117,7 @@ async function host() {
       return { sessionId: '', status: 'hint', title: '提示', text: '提示', nextStep: '查看类型后修改这一处', layer, canAdvance: layer < 3,
         everyday:{version:document.version,story,scope:'练习方向',implication:{premise:'P',conclusion:'Q'},transfer:story} };
     } },
+    './ui/search': {searchLemmas:vi.fn()},
     './ui/sidebar': { Sidebar: class { refresh() {} } },
     './core/debug':debug, './ui/profile': { Profile: class {
       memory = { prefs: {...debug.defaults}, rows:[] };
@@ -158,6 +160,7 @@ async function host() {
     failOpen: () => { throwOpen = true; },
     setRule: (id: string) => { diagnosisRule = id; },
     setInputIssue: () => { inputIssue = true; },
+    editorOnly:()=>{throwSnapshot=true;editorError=true;document.languageId='lean';},
     failSnapshot: (value: boolean) => { throwSnapshot = value; },
     start: () => api.analyzeAt(document.uri, new Position(2, 3)),
     hold: () => { holdLayer = true; },
@@ -184,6 +187,19 @@ async function host() {
 
 afterEach(() => { vi.useRealTimers(); });
 describe('extension lifecycle regression review', () => {
+  it('keeps live editor diagnostics usable without a compatible RPC and disables all verification',async()=>{
+    const h=await host();h.editorOnly();await h.start();
+    const view=h.api.getView();
+    expect(view?.debug?.issue).toBe('mismatch');
+    expect(view?.notice).toContain('仅使用编辑器报错');
+    expect(view?.canApply).toBe(false);
+    expect(view?.trialVersion).toBeUndefined();
+    expect(view?.checks).toBeUndefined();
+    expect(h.requestModelSuggestion).not.toHaveBeenCalled();
+    h.edit();
+    expect(h.api.getView()?.status).toBe('cancelled');
+  });
+
   it('only copies a student trial that progressed on the current version', async () => {
     vi.useFakeTimers();
     const h = await host();

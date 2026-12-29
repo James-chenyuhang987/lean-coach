@@ -2,7 +2,7 @@
   "name": "lean-coach",
   "displayName": "Lean Coach · Lean 卡壳教练",
   "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {
@@ -20,6 +20,7 @@
   ],
   "activationEvents": [
     "onLanguage:lean4",
+    "onLanguage:lean",
     "workspaceContains:Debug.lean",
     "workspaceContains:演示.lean",
     "workspaceContains:开始体验.lean"
@@ -41,6 +42,10 @@
           "light": "assets/coach.svg",
           "dark": "assets/coach-dark.svg"
         }
+      },
+      {
+        "command": "leanCoach.search",
+        "title": "Lean Coach：查引理"
       },
       {
         "command": "leanCoach.history",
@@ -153,6 +158,7 @@
     "build": "node scripts/build.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
+    "test:toolchain": "tsx scripts/test-toolchain.ts",
     "test:lean": "tsx scripts/test-lean.ts",
     "test:course": "tsx scripts/test-course.ts",
     "test:drills": "tsx scripts/test-drills.ts",

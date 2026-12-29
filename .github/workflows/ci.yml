@@ -22,7 +22,7 @@ jobs:
           build: "false"
           test: "false"
           use-mathlib-cache: "true"
-      - run: npm run test:lean
+      - run: npm run test:toolchain && npm run test:lean
         env:
           LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
       - run: npm run test:course
@@ -40,3 +40,35 @@ jobs:
         env:
           LEAN_COACH_PROJECT: ${{ github.workspace }}/tests/project
       - run: npm run package
+  toolchain:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lean: ['4.0.0', '4.8.0', '4.19.0', '4.25.0', '4.37.1']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare an isolated Lean project without Mathlib
+        run: |
+          mkdir -p .cache/toolchain
+          echo 'leanprover/lean4:v${{ matrix.lean }}' > .cache/toolchain/lean-toolchain
+          printf 'import Lake\nopen Lake DSL\npackage quick\n' > .cache/toolchain/lakefile.lean
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
+        with:
+          lake-package-directory: .cache/toolchain
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+          lint: "false"
+          lake-check: "false"
+      - name: Probe live RPC, type lookup, proof attempts and recheck
+        run: |
+          elan toolchain install leanprover/lean4:v${{ matrix.lean }}
+          npm run test:toolchain -- leanprover/lean4:v${{ matrix.lean }}

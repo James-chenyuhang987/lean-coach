@@ -4,7 +4,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import type { HintViewModel } from '../../src/core/types';
 interface Api { analyzeAt(uri: vscode.Uri, pos: vscode.Position): Promise<void>; getView(): HintViewModel | undefined }
-async function waitFor(check: () => boolean, label: string, timeout = 90000): Promise<void> {
+async function waitFor(check: () => boolean, label: string, timeout = Number(process.env.LEAN_COACH_TEST_TIMEOUT_MS) || 90000): Promise<void> {
   const end = Date.now() + timeout;
   while (Date.now() < end) { if (check()) return; await new Promise(resolve => setTimeout(resolve, 200)); }
   throw new Error(`Timed out: ${label}`);
@@ -18,7 +18,7 @@ export async function run(): Promise<void> {
   await vscode.commands.executeCommand('leanCoach.open',document.uri);
   const api = await extension.activate();
   const commands = await vscode.commands.getCommands();
-  for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError'])
+  for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.search','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError'])
     assert(commands.includes(id),id);
   assert.equal(api.getView(),undefined,'Opening navigation alone must not analyze or modify the document');
   console.log('PASS Lean Coach sidebar and editor command open without running a diagnosis');
@@ -47,6 +47,8 @@ export async function run(): Promise<void> {
   assert.equal(api.getView()?.box?.focus, 'a + 0');
   assert(api.getView()?.verification);
   assert.equal(api.getView()?.mode,'debug');
+  assert(api.getView()?.leanVersion?.startsWith('4.'));
+  assert(api.getView()?.beforeGoals?.[0].type.includes('a + 0'));
   assert(api.getView()?.canApply, JSON.stringify(api.getView()));
   await vscode.commands.executeCommand('leanCoach.switchMode', 'debug');
   assert.equal(api.getView()?.mode, 'debug');
@@ -59,6 +61,19 @@ export async function run(): Promise<void> {
   assert(api.getView()?.canAskModel);
   assert.equal(api.getView()?.modelSuggestion, undefined);
   assert((await vscode.commands.getCommands()).includes('leanCoach.settings'));
+  if (process.env.LEAN_COACH_CORE_TEST==='1') {
+    const before=document.getText();
+    await vscode.commands.executeCommand('leanCoach.tryStep','rw [Nat.add_zero]',document.version);
+    const checked=api.getView()?.trial;
+    assert(checked?.status==='done' && checked.canCopy && checked.comparison?.after.length===0);
+    assert.equal(document.getText(),before);
+    await vscode.commands.executeCommand('leanCoach.applyRepair',document.version);
+    await waitFor(()=>api.getView()?.status==='resolved','verified core edit');
+    assert(document.getText().includes('rw [Nat.add_zero]'));
+    assert(api.getView()?.proofCompleted);
+    console.log('PASS standard library: trial, goal comparison, apply and full proof verification');
+    return;
+  }
   await vscode.commands.executeCommand('leanCoach.askModel');
   assert.equal(api.getView()?.modelSuggestion?.status, 'error');
   assert(api.getView()?.modelSuggestion?.text?.includes('设置'));
