@@ -42,27 +42,28 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   return `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
   <style nonce="${nonce}">${styles}
-  main{max-width:1200px;padding:20px clamp(12px,3vw,36px)}
+  main{max-width:1200px;padding:0 var(--space) 18px}
   .top,.sub,.choices{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .top{margin-bottom:24px}.top h1{font-size:1.34em}.sub{margin:12px 0 16px}
-  .map{position:relative;display:grid;grid-template-columns:40% 20% 40%;align-items:center;gap:30px 0;padding:28px 12px;border:1px solid var(--edge);border-radius:18px;background:radial-gradient(var(--edge) .8px,transparent 1px) 0 0/17px 17px,var(--tile)}
+  .top{padding:6px 0;border-bottom:1px solid var(--edge);margin-bottom:16px}.sub{margin:12px 0 16px}
+  .map{position:relative;display:grid;grid-template-columns:40% 20% 40%;align-items:center;gap:30px 0;padding:20px 0;border-block:1px solid var(--edge)}
   .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .map path{stroke:var(--muted);stroke-opacity:.55;stroke-width:1.25}
   .map>*:not(svg){z-index:1}
-  #root{justify-self:center;grid-area:1/2/3/3;background:var(--ink);color:var(--paper);padding:15px;border-radius:16px;text-align:center;font-size:1.12em}
+  #root{justify-self:center;grid-area:1/2/3/3;background:var(--code);border:1px solid var(--edge);padding:12px;border-radius:3px;text-align:center;font-size:1.12em}
   #root small{display:block;font-size:.76em;font-weight:400}
-  .branch{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:clamp(20px,3vw,48px);color:var(--ok);margin-left:10%}
-  .branch h2{border:1px solid currentColor;background:var(--tile);border-radius:20px;padding:6px 12px;font-size:.98em}
+  .branch{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:clamp(20px,3vw,48px);color:var(--muted);margin-left:10%}
+  .branch h2{color:var(--ink);border:1px solid var(--edge);background:var(--tile);border-radius:3px;padding:6px 12px;font-size:.98em}
   .skills{grid-area:1/1/3/2;grid-template-columns:1fr max-content;margin:0 10% 0 0}
-  .skills h2{order:2}.issues{color:var(--brand)}.prefs{color:var(--muted)}
-  .leaves{display:grid;gap:10px}.leaf{font:inherit;color:var(--ink);display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:8px 11px;line-height:1.4;text-align:left}
+  .skills h2{order:2}
+  .leaves{display:grid;gap:6px}.leaf{font:inherit;color:var(--ink);display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--edge);border-radius:3px;padding:6px 9px;line-height:1.4;text-align:left}
   button.leaf{justify-content:space-between}button.leaf:hover:enabled,button.leaf[aria-pressed=true]{border-color:var(--brand);background:var(--soft);color:var(--ink)}
   .leaf small{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
-  label,input{cursor:pointer;accent-color:var(--brand)}.all{margin-top:14px}.timeline{color:var(--muted);display:grid;gap:5px}.timeline strong{color:var(--ok)}
-  .today{margin-bottom:16px}.today [hidden]{display:none}
+  label,input{cursor:pointer;accent-color:var(--brand)}.all{margin-top:14px}.timeline{color:var(--muted);display:grid;gap:5px}.timeline strong{color:var(--ink);font-weight:500}
+  .today{margin-bottom:10px;gap:5px}.today [hidden]{display:none}
   #review{margin-top:16px}#review button{justify-self:start}.choices{justify-content:start}
-  @media(max-width:910px){.map{grid-template-columns:1fr;gap:22px;padding:18px 12px}.branch,.skills{grid-area:auto;margin:0 0 0 7%;grid-template-columns:max-content 1fr;gap:26px}.skills h2{order:0}#root{grid-area:auto;justify-self:start}.branch h2{font-size:.92em}.leaf{padding:8px}.branch{font-size:.96em}}
+  @media(max-width:910px){.map{grid-template-columns:1fr;gap:22px;padding:16px 0}.branch,.skills{grid-area:auto;margin:0 0 0 7%;grid-template-columns:max-content 1fr;gap:26px}.skills h2{order:0}#root{grid-area:auto;justify-self:start}.branch h2{font-size:.92em}.leaf{padding:8px}.branch{font-size:.96em}}
   </style></head><body><main>
-  <div class="top"><div class="brand">${logo}Lean Coach <span class="brand-note">/　我的${version ? ` · v${esc(version)}` : ''}</span></div><button id="back" class="quiet">返回 Coach</button></div>
+  <div class="top"><div class="brand">${logo}Lean Coach <span class="brand-note">/ 我的${version ? ` · v${esc(version)}` : ''}</span></div><button id="back" class="quiet">返回 Coach</button></div>
   <h1>我的学习记忆</h1>
   <div class="sub"><p class="muted">当前工作区 · 近 30 天　数字表示已修复 / 诊断次数</p>
     <label><input type="checkbox" data-pref="enabled" ${prefs.enabled?'checked':''}> 记录学习记忆</label></div>
@@ -85,7 +86,7 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
   const draw=()=>{
     svg.replaceChildren();
     const area=svg.getBoundingClientRect();
-    function link(a,b,color){
+    function link(a,b){
       const point=e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2-area.left,r.top+r.height/2-area.top]};
       let [x,y]=point(a),[u,v]=point(b);
       const side=Math.sign(u-x);
@@ -96,12 +97,12 @@ export function memoryHtml(memory: Memory, nonce: string, version?: string, sele
       const mid=(x+u)/2;
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');
       path.setAttribute('d',stacked?'M '+x+' '+y+' H 14 V '+v+' H '+u:'M '+x+' '+y+' C '+mid+' '+y+' '+mid+' '+v+' '+u+' '+v);
-      path.setAttribute('fill','none');path.setAttribute('stroke',color);path.setAttribute('stroke-opacity','.56');path.setAttribute('stroke-width','1.8');svg.append(path);
+      path.setAttribute('fill','none');svg.append(path);
     }
     for(const b of document.querySelectorAll('.branch')){
-      const title=b.querySelector('h2'),color=getComputedStyle(b).color;
-      link(document.getElementById('root'),title,color);
-      for(const el of b.querySelectorAll('.leaf'))link(title,el,color);
+      const title=b.querySelector('h2');
+      link(document.getElementById('root'),title);
+      for(const el of b.querySelectorAll('.leaf'))link(title,el);
     }
   };
   new ResizeObserver(draw).observe(map);draw();

@@ -2,7 +2,7 @@ import { goalFlow } from './flow';
 import type { HintViewModel } from '../core/types';
 import { renderDrill } from './drill';
 import { alternatives, rankedRepairs } from '../core/debug';
-import { escapeHtml as esc } from './markup';
+import { escapeHtml as esc, icon } from './markup';
 
 // Explain the actual verified action, leaving unknown tactics unlabeled.
 function meaning(code:string) {
@@ -31,7 +31,7 @@ export function renderInspection(view: HintViewModel): string {
     const ranked = rankedRepairs(checks);
     const repair = ranked[0];
     const others = view.trialVersion !== undefined ? alternatives(ranked) : [];
-    const compare = others.length ? `<details><summary>其他已验证写法（${others.length}）</summary>
+    const compare = others.length ? `<details class="alternatives"><summary>其他已验证写法（${others.length}）</summary>
       ${others.map(c=>`<div class="alternative">
         <pre><code>${esc(c.code)}</code></pre>${esc(meaning(c.code))}
         <button class="secondary" data-pick="${esc(c.code)}"${view.trial?.status==='running'?' disabled':''}>带入试一步</button>
@@ -39,20 +39,31 @@ export function renderInspection(view: HintViewModel): string {
     const info = view.debug;
     const pair = info?.compare;
     const followup = view.trialAfter !== undefined;
+    const folded = info?.prefs.reveal === false;
+    // Only a replacement is a deletion. In a continuation, keep the preceding line intact.
+    const replace = !!(repair && view.currentTactic && !followup && !repair.block && !folded);
+    const current = view.currentTactic ? `<pre class="${replace ? 'removed' : 'original'}" aria-label="${followup ? '已执行' : '原写法'}"><code>${esc(view.currentTactic)}</code></pre>` : '';
+    const description = repair?.closed ? meaning(repair.code) : '';
+    const canApply = view.canApply && view.trialVersion !== undefined;
+    const flow = repair && info?.prefs.visual && view.beforeGoals?.length && !repair.block
+      ? goalFlow({before:view.beforeGoals,after:repair.remainingGoals},repair.code) : '';
     const suggestion = repair ? `<section class="repair">
       ${followup ? '<p>保留上一步，在下一行继续</p>' : ''}
-      <strong>${repair.closed ? '✓ Lean 已验证，能完成当前目标' : '✓ 这一步可执行，还需继续证明'}</strong>
-      <pre><code>${esc(repair.code)}</code></pre>
-      ${repair.closed ? esc(meaning(repair.code)) : ''}
+      <div class="patch">${replace ? current : ''}<pre class="added" aria-label="${followup ? '下一步' : '推荐改法'}"><code>${esc(repair.code)}</code></pre></div>
+      ${description ? `<p>${esc(description)}</p>` : ''}
       ${repair.remainingGoals.length ? `<p>还剩 ${repair.remainingGoals.length} 个目标，先证明　<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
-      ${view.canApply && view.trialVersion !== undefined ? '<button id="applyRepair">应用修改</button>' : repair.block ? '需要替换整个归纳段，请在编辑器核对。' : '请在编辑器中核对并修改。'}
-      ${info?.prefs.visual && view.beforeGoals?.length && !repair.block ? goalFlow({before:view.beforeGoals,after:repair.remainingGoals},repair.code) : ''}
-    ${compare}</section>` : '';
+      <div class="apply-row">
+        ${canApply ? '<button id="applyRepair">应用修改</button>' : ''}
+        <span class="verified">${icon('check')}${repair.closed ? 'Lean 已验证，能完成当前目标' : '这一步可执行，还需继续证明'}</span>
+      </div>
+      ${canApply ? '' : `<p class="muted">${repair.block ? '需要替换整个归纳段，请在编辑器核对。' : '请在编辑器中核对并修改。'}</p>`}
+      ${folded ? flow + compare : ''}
+    </section>` : '';
     return `<div class="task debug">
-      <h1>${esc(info?.title ?? view.title)}</h1>
-      ${view.currentTactic ? `<pre class="${followup ? 'kept' : 'broken'}"><code>${esc(view.currentTactic)}</code></pre>` : ''}
+      <h1>${followup ? '' : icon('error')}${esc(info?.title ?? view.title)}</h1>
       ${pair ? `<div class="pair"><span>${esc(pair[0])}</span><code>${esc(pair[1])}</code><span>${esc(pair[2])}</span><code>${esc(pair[3])}</code></div>` : ''}
-      ${suggestion ? info?.prefs.reveal === false ? `<details class="suggestion"><summary>查看推荐改法</summary>${suggestion}</details>` : suggestion : '<p class="muted">暂时没有经验证的改法。</p>'}
+      ${replace ? '' : current}
+      ${suggestion ? folded ? `<details class="suggestion"><summary>查看推荐改法</summary>${suggestion}</details>` : suggestion : '<p class="muted">暂时没有经验证的改法。</p>'}
       <details data-persist="why-debug"${!suggestion || view.modelSuggestion ? ' open' : ''}><summary>为什么会报错？</summary>
         <p>${esc(info?.why ?? view.text)}</p>
         ${info?.recall ? `<p class="recall">${esc(info.recall)}</p>` : ''}
@@ -62,6 +73,7 @@ export function renderInspection(view: HintViewModel): string {
         ${view.modelSuggestion?.status==='loading' ? '<button id="cancelModel" class="quiet">取消请求</button>' : '<button class="secondary" id="askModel">请 AI 解释</button>'}
         </section>` : ''}
       </details>
+      ${folded ? '' : flow + compare}
       ${info ? renderDrill(info,!!info.recall) : ''}
     </div>`;
   }

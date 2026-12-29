@@ -4,7 +4,7 @@ import type { Binder, BoxSpec, CompletedTrial, GoalComparison, HintViewModel } f
 
 import { renderEveryday, renderOpening, everydayScript } from './everyday';
 import { renderReasoning, reasoningScript } from './reasoning';
-import { coach, escapeHtml, logo } from './markup';
+import { coach, escapeHtml, icon, logo } from './markup';
 import { lessonFor } from '../core/lesson';
 import { renderInspection } from './inspection';
 import { styles } from './styles';
@@ -191,7 +191,12 @@ export function renderPanelHtml(view: HintViewModel, nonce: string, cspSource: s
   const verification = hint && view.verification ? `<section class="verification-step" aria-labelledby="verification-step-title"><h2 id="verification-step-title">修改后如何验证</h2><p>${escapeHtml(view.verification)}</p></section>` : '';
   const comparison = view.comparison ? `<section class="edit-comparison" aria-labelledby="edit-comparison-title"><h2 id="edit-comparison-title">Lean 检查前后对比</h2>${renderComparison(view.comparison)}</section>` : '';
   const lastLayer = hint && view.layer === 3 ? '<p class="muted">还卡着？可以把试写结果给老师或同学看。</p>' : '';
-  const source = view.source ? `<div class="source">${escapeHtml(view.source.label).replaceAll('_', '_<wbr>')} <span class="source-line">· 第 ${Math.max(1, Math.trunc(view.source.line))} 行</span>${view.leanVersion ? ' · Lean '+escapeHtml(view.leanVersion) : ''}</div>` : '';
+  const beginner = !view.mode || view.mode === 'beginner';
+  const jump = view.source && view.canRevealSource && !beginner;
+  const location = view.source ? `${icon('file')}<span>${escapeHtml(view.source.label).replaceAll('_', '_<wbr>')} <span class="source-line">· 第 ${Math.max(1, Math.trunc(view.source.line))} 行</span></span>` : '';
+  const source = jump ? `<button class="source quiet" id="revealSource" title="${hint ? '定位到报错行' : '回到代码'}">${location}</button>`
+    : location ? `<div class="source">${location}</div>` : '';
+  const version = view.leanVersion ? `<span class="version muted">Lean ${escapeHtml(view.leanVersion)}</span>` : '';
   const notice = view.notice ? `<div class="notice-row"><p class="notice" role="status">${escapeHtml(view.notice)}</p></div>` : '';
   const guidanceLoading = view.guidanceRequest?.status === 'loading';
   const next = view.canAdvance && hint ? `<button id="next"${view.layer === 2 && view.everyday ? ' class="secondary"' : ''}${guidanceLoading ? ' disabled' : ''}>${view.layer === 1 ? '给个提示' : '再具体一点'}</button>` : '';
@@ -203,10 +208,9 @@ export function renderPanelHtml(view: HintViewModel, nonce: string, cspSource: s
       : view.guidanceSource === 'lean-diagnostic' ? '根据 Lean 报错'
         : view.guidanceSource === 'lean-experiment' ? 'Lean 已验证这一步可以推进' : '';
   const retry = view.canRetry && ['unknown', 'error', 'cancelled'].includes(view.status) ? '<button id="retry">重新分析</button>' : '';
-  const reveal = view.canRevealSource ? `<button class="quiet" id="revealSource">${hint ? '定位到报错行' : '回到代码'}</button>` : '';
-  const cancel = ['analyzing', 'hint'].includes(view.status) ? '<button class="link" id="cancel">结束本次分析</button>' : '';
+  const reveal = view.canRevealSource && !jump ? `<button class="quiet" id="revealSource">${hint ? '定位到报错行' : '回到代码'}</button>` : '';
+  const cancel = ['analyzing', 'hint'].includes(view.status) ? `<button class="quiet" id="cancel">${view.status === 'analyzing' ? '取消分析' : '结束本次分析'}</button>` : '';
   const openTrial = view.trialVersion !== undefined ? '<button type="button" class="secondary" id="open-trial" aria-controls="trial">在尝试区试一步</button>' : '';
-  const beginner = !view.mode || view.mode === 'beginner';
   const practice = beginner ? renderEveryday(view) : '';
   const everyday = practice ? `<div class="quick-links"><button type="button" id="open-everyday" class="${view.layer === 1 ? 'reply' : ''}" aria-expanded="false" aria-controls="everyday">还是没懂，换个生活例子</button></div>` : '';
   const name = box?.name ? `<span class="muted">已用 <code>${escapeHtml(box.name)}</code></span>` : '';
@@ -232,24 +236,27 @@ export function renderPanelHtml(view: HintViewModel, nonce: string, cspSource: s
     ${board}<div id="coach-chat"${board && boardFirst ? ' hidden' : ''}>
     <div class="mine">${student}</div>${coach(observation + question + (board ? '' : action))}${renderOpening(view)}</div>
     ${board ? action : ''}${extra}${openTrial}</details>${everyday}</div>${practice}`
-    : `<div class="terminal"><h1>${escapeHtml(view.title)}</h1>${coach(`<p>${escapeHtml(view.text)}</p>`)}</div>`;
+    : `<div class="terminal">${view.title && view.title !== 'Lean Coach' ? `<h1>${escapeHtml(view.title)}</h1>` : ''}<p>${escapeHtml(view.text)}</p></div>`;
+  const status = hint ? beginner ? ['想一想','找线索','试写法'][view.layer - 1] : '' : statuses[view.status];
+  const search = !beginner && view.trialVersion !== undefined ? '<button class="quiet" id="searchLemma">查引理</button>' : '';
+  const tools = search + (hint && beginner ? '' : reveal) + (beginner ? guidanceControls : '') + retry + cancel;
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:; font-src ${cspSource};"><title>Lean Coach</title>
 <style nonce="${nonce}">${styles}</style></head><body><main class="${view.status}">
-<header><div class="header-row"><div class="brand">${logo}Lean Coach<button class="quiet" id="switchMode" title="切换模式">${beginner ? '初学者' : view.mode === 'debug' ? 'Debug' : '工程师'} ▾</button></div>
-<div class="header-nav"><button class="quiet" id="mine">我的</button><button class="quiet" id="settings" title="配置模型 API 端点、模型和密钥">设置</button></div></div>
-<div class="proof-strip">${inspect && view.debug?.compare ? '' : goal}${source}<div class="status" role="status" aria-live="polite">${hint && !beginner ? '' : hint ? ['想一想','找线索','试写法'][view.layer - 1] : statuses[view.status]}</div>
-${beginner && guidanceNote ? `<p class="muted guidance-note" role="status">${guidanceNote}</p>` : ''}</div></header>
+<header><div class="header-row"><div class="brand">${logo}Lean Coach<button class="quiet" id="switchMode" title="切换模式">${beginner ? '初学者' : view.mode === 'debug' ? 'Debug' : '工程师'}${icon('down')}</button></div>
+<div class="header-nav"><button class="quiet" id="mine" title="我的学习记忆">${icon('profile')}我的</button><button class="quiet" id="settings" aria-label="设置" title="设置">${icon('settings')}</button></div></div>
+${source || version ? `<div class="location">${source}${version}</div>` : ''}
+<div class="proof-strip">${inspect && view.debug?.compare ? '' : goal}${status ? `<div class="status" role="status" aria-live="polite">${status}</div>` : ''}${beginner && guidanceNote ? `<p class="muted guidance-note" role="status">${guidanceNote}</p>` : ''}</div></header>
 ${notice}<div class="layout">
 <section class="teaching" aria-label="教练提示">${lesson}${hint && comparison ? `<details><summary>刚才哪儿变了？</summary>${comparison}</details>` : comparison}
 ${view.guidanceRequest?.status === 'error' ? `<p class="notice" role="alert">${escapeHtml(view.guidanceRequest.text)}</p>` : ''}
-<div class="actions tools">${!beginner && view.trialVersion!==undefined ? '<button class="secondary" id="searchLemma">查引理</button>':''}${hint && beginner ? '' : reveal}${beginner ? guidanceControls : ''}${retry}</div>
 ${hint && beginner ? '<p class="interaction-note">试写通过后，把指令粘贴回左侧编辑器。</p>' : ''}
 </section>
 <section class="follow-up" aria-label="尝试与参考">${beginner ? lastLayer : ''}
 ${diagram ? `<details data-persist="structure"><summary>查看目标和类型对照</summary>${diagram}</details>` : ''}
 ${inspect ? '' : renderModelSuggestion(view)}${raw}${beginner ? prior + evidence : ''}
-${cancel ? `<div class="end-session">${cancel}</div>` : ''}</section>
+</section>
+${tools ? `<footer class="actions tools">${tools}</footer>` : ''}
 </div></main>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();

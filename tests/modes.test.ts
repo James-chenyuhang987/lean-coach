@@ -29,17 +29,39 @@ it('offers only a progressing result in Debug and lists both checks in engineer 
   expect(engineer).toContain('20 ms');
 });
 
-it('keeps the local brand and math avatar accessible in the loading panel', () => {
+it('uses the editor theme and one keyboard-accessible source action while analyzing', () => {
   const html = renderPanelHtml({
-    ...view, mode: 'debug', status: 'analyzing', source: { label: 'Long_Proof_<goal>.lean', line: 74 },
+    ...view, mode: 'debug', status: 'analyzing', title: 'Lean Coach', source: { label: 'Long_Proof_<goal>.lean', line: 74 },
     canRevealSource: true, text: '检查中…'
   }, 'nonce', 'vscode-resource:');
-  expect(html).toContain('<svg class="logo" viewBox="0 0 64 64" aria-hidden="true">');
-  expect(html).toContain('<svg aria-hidden="true" class="face"');
+  expect(html).toContain('--vscode-editor-background');
+  expect(html).toContain('--vscode-font-family');
+  expect(html).toContain('--vscode-button-background');
+  expect(html).toContain('id="settings" aria-label="设置"');
+  expect(html).not.toMatch(/class="face"|<h1>Lean Coach|linear-gradient/);
   expect(html).toContain('Long_<wbr>Proof_<wbr>&lt;goal&gt;.lean');
   expect(html).toContain('class="source-line">· 第 74 行</span>');
   expect(html).toContain('role="status" aria-live="polite">正在分析');
-  expect(html).toContain('id="revealSource"');
+  expect(html.match(/id="revealSource"/g)).toHaveLength(1);
+  expect(html).toMatch(/<button[^>]+id="revealSource"[^>]*>[\s\S]+?Long_<wbr>Proof_/);
   expect(html).toContain('id="cancel"');
   expect(html).not.toContain('<img');
+});
+
+it('marks replacements as a diff, never an already executed step or a hidden suggestion', () => {
+  const current = { ...view, mode:'debug' as const, currentTactic:'rw [<h>]', canApply:true };
+  const html = renderPanelHtml(current, 'nonce', '');
+  expect(html).toContain('class="removed" aria-label="原写法"><code>rw [&lt;h&gt;]');
+  expect(html).toContain('class="added" aria-label="推荐改法"><code>rw [← h]');
+  const continued = renderPanelHtml({...current, trialAfter:3, canApply:false}, 'nonce', '');
+  expect(continued).not.toContain('class="removed"');
+  expect(continued).toContain('aria-label="已执行"');
+  expect(continued).toContain('aria-label="下一步"');
+  const hidden = renderPanelHtml({...current,debug:{
+    issue:'direction', title:'方向', why:'方向相反',
+    prefs:{enabled:true,plain:true,visual:true,recall:true,reveal:false}
+  }}, 'nonce', '');
+  const visible = hidden.split('<details class="suggestion">')[0];
+  expect(visible).toContain('rw [&lt;h&gt;]');
+  expect(visible).not.toMatch(/class="removed"|rw \[← h\]|id="applyRepair"/);
 });
