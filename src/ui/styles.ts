@@ -4,16 +4,19 @@ export const styles = `
   color-scheme: light dark;
   --mono:var(--vscode-editor-font-family, "SFMono-Regular", Menlo, monospace);
   --space:clamp(14px,4vw,30px);
+  --inset:clamp(6px,1.7vw,12px);
 }
 body {
   --paper:#fffaf2; --tile:#fff; --ink:#392b24; --soft:#ffead7; --brand:#a4421a; --on-brand:#fff;
   --muted:#755d50; --edge:#e6d9ca; --reply:#cd825e; --ok:#14624e; --good-bg:#eaf6ee; --danger:#ab3223;
   --code:#f6efe7; --hover:#853414; --mark:#ffe0a9;
-  margin:0; background:var(--paper); color:var(--ink);
+  --violet:#6367ca; --amber:#cb692f;
+  margin:0; padding:var(--inset); background:var(--paper); color:var(--ink);
   font-family:var(--vscode-font-family,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif);
   font-size:max(14px,var(--vscode-font-size,14px)); line-height:1.65; overflow-wrap:anywhere;
 }
 body.vscode-dark {
+  --violet:#a6a4ff; --amber:#ffab72;
   --paper:#25211f; --tile:#342e2b; --ink:#fff1e5; --soft:#4b3025; --brand:#ffb18b; --on-brand:#411e10;
   --muted:#ceb7a9; --edge:#53463c; --reply:#b57e64; --ok:#8ae3bd; --good-bg:#1b4037; --danger:#ffb2a7;
   --code:#1f1c1b; --hover:#ffc7ab; --mark:#754222;
@@ -21,13 +24,34 @@ body.vscode-dark {
 body.vscode-high-contrast,body.vscode-high-contrast-light {
   --ink:var(--vscode-foreground); --paper:var(--vscode-editor-background); --tile:var(--paper);
   --soft:var(--vscode-textBlockQuote-background); --brand:var(--vscode-button-background);
-  --on-brand:var(--vscode-button-foreground); --edge:var(--vscode-contrastBorder,var(--ink)); --reply:var(--edge);
+  --amber:var(--vscode-foreground); --on-brand:var(--vscode-button-foreground); --edge:var(--vscode-contrastBorder,var(--ink)); --reply:var(--edge);
   --ok:var(--ink); --good-bg:var(--tile); --danger:var(--vscode-errorForeground); --muted:var(--ink);
   --code:var(--tile); --hover:var(--vscode-button-hoverBackground); --mark:var(--vscode-editor-findMatchHighlightBackground);
 }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
-main { max-width:840px; margin:auto; padding-bottom:32px }
+/* The frame follows the document. Its two corner rails never cover controls. */
+main {
+  position:relative; max-width:840px; min-height:calc(100vh - 2 * var(--inset));
+  margin:auto; padding-bottom:32px; border-radius:15px;
+  border:1px solid transparent;
+  background:linear-gradient(var(--paper),var(--paper)) padding-box,
+    linear-gradient(140deg,var(--violet),var(--edge) 24%,var(--edge) 71%,var(--amber)) border-box;
+}
+main::before, main::after {
+  content:""; position:absolute; pointer-events:none; width:74px; height:38px;
+  border-radius:15px 0 0; border:solid var(--rail); border-width:2px 0 0 2px;
+  background:
+    radial-gradient(circle at 49px 0,var(--rail) 2.5px,transparent 3px),
+    repeating-linear-gradient(115deg,var(--rail) 0 2px,transparent 2px 5px) 56px 0/16px 4px no-repeat;
+}
+main::before { --rail:var(--violet); top:-1px; left:-1px }
+main::after { --rail:var(--amber); bottom:-1px; right:-1px; transform:rotate(180deg) }
+body:is(.vscode-high-contrast,.vscode-high-contrast-light) main {
+  background:var(--paper); border-color:var(--edge)
+}
+body:is(.vscode-high-contrast,.vscode-high-contrast-light) main::before,
+body:is(.vscode-high-contrast,.vscode-high-contrast-light) main::after { display:none }
 h1,h2,h3,p,pre { margin:0 }
 h1,h2,h3 { font-weight:600; line-height:1.45 }
 h1 { font-size:1.24em }
@@ -61,12 +85,20 @@ pre { max-width:100%; padding:11px 13px; border-radius:9px; background:var(--cod
 .header-row,.proof-strip,.practice-top,.word-map>div { justify-content:space-between }
 .header-row { padding:13px var(--space) }
 .brand { font:600 20px/1.3 Georgia,serif; letter-spacing:-.035em }
-.logo { width:27px; height:27px; color:var(--brand); transform:rotate(-6deg) }
+.logo { width:32px; height:32px; flex:none }
 .brand-note { font:500 12px/1.4 var(--vscode-font-family,sans-serif); letter-spacing:0 }
 #settings { padding:5px 13px; min-height:30px; font-size:.9em }
 .proof-strip { background:var(--tile); padding:11px var(--space); border-block:1px solid var(--edge); gap:5px 16px }
 .proof-strip .row { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; min-width:0; flex:1 1 auto }
 .proof-strip code { color:var(--brand); font-weight:550; font-size:1em }
+.source { min-width:0; max-width:100%; text-wrap:balance }
+.source-line { white-space:nowrap }
+.status:empty { display:none }
+.analyzing .status { display:inline-flex; align-items:center; gap:7px }
+.analyzing .status::before {
+  content:""; width:7px; height:7px; border-radius:50%; background:var(--amber);
+  box-shadow:0 0 0 3px var(--soft);
+}
 .status { white-space:nowrap }
 .guidance-note { flex-basis:100% }
 .lean-observation { margin:0 0 10px; padding-bottom:9px; border-bottom:1px solid var(--edge); font-size:.94em; overflow-wrap:anywhere }
@@ -223,9 +255,9 @@ details[open]>summary { font-weight:600 }
 .practice-done { color:var(--ok); background:var(--good-bg); border-radius:10px; padding:10px 12px; margin-bottom:8px }
 @media(max-width:520px) {
   .coach-line { gap:8px }
-  .face { width:32px; height:32px }
+  .face { width:36px; height:36px }
   .bubble { padding:12px 13px }
-  .coach-line+.details-copy,.replies,.reply-result>div>button,.practice-done,.quick-links { margin-inline-start:40px }
+  .coach-line+.details-copy,.replies,.reply-result>div>button,.practice-done,.quick-links { margin-inline-start:44px }
   .actions,.replies { gap:7px }
   .tools #next { margin-inline-start:0 }
   button { padding:8px 12px }
@@ -237,7 +269,7 @@ details[open]>summary { font-weight:600 }
   .brand-note { display:none }
   .header-row,.header-row .brand,.header-nav { gap:4px }
   .header-row .brand { font-size:17px }
-  .header-row .logo { width:22px;height:22px }
+  .header-row .logo { width:28px;height:28px }
   .header-row .header-nav button,#switchMode { padding-inline:6px }
   .replies,.quick-links { margin-inline-start:0 }
   .tools { gap:6px }

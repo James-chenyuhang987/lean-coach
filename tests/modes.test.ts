@@ -28,3 +28,18 @@ it('offers only a progressing result in Debug and lists both checks in engineer 
   expect(engineer).toContain('2 次检查 · 1 次有进展');
   expect(engineer).toContain('20 ms');
 });
+
+it('keeps the local brand and math avatar accessible in the loading panel', () => {
+  const html = renderPanelHtml({
+    ...view, mode: 'debug', status: 'analyzing', source: { label: 'Long_Proof_<goal>.lean', line: 74 },
+    canRevealSource: true, text: '检查中…'
+  }, 'nonce', 'vscode-resource:');
+  expect(html).toContain('<svg class="logo" viewBox="0 0 64 64" aria-hidden="true">');
+  expect(html).toContain('<svg aria-hidden="true" class="face"');
+  expect(html).toContain('Long_<wbr>Proof_<wbr>&lt;goal&gt;.lean');
+  expect(html).toContain('class="source-line">· 第 74 行</span>');
+  expect(html).toContain('role="status" aria-live="polite">正在分析');
+  expect(html).toContain('id="revealSource"');
+  expect(html).toContain('id="cancel"');
+  expect(html).not.toContain('<img');
+});

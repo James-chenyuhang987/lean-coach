@@ -33,6 +33,7 @@ export class CoachPanel implements vscode.Disposable {
     this.panel = vscode.window.createWebviewPanel('leanCoach', 'Lean Coach', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
       enableScripts: true, localResourceRoots: [], retainContextWhenHidden: false,
     });
+    this.panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'assets', 'icon.png');
     this.disposables.push(this.panel.webview.onDidReceiveMessage((message: unknown) => {
       if (!message || typeof message !== 'object' || !this.view) return;
       const data = message as Record<string, unknown>;

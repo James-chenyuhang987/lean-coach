@@ -2,7 +2,7 @@
   "name": "lean-coach",
   "displayName": "Lean Coach · Lean 卡壳教练",
   "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {

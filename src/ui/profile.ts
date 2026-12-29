@@ -26,6 +26,7 @@ export class Profile implements vscode.Disposable {
     if (this.panel) { this.panel.reveal(); this.draw(selected); return; }
     const panel = this.panel = vscode.window.createWebviewPanel('leanCoach.mine','我的 · 学习记忆',vscode.ViewColumn.Active,
       {enableScripts:true,localResourceRoots:[]});
+    panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, 'assets', 'icon.png');
     panel.onDidDispose(()=>{this.panel = undefined;});
     panel.webview.onDidReceiveMessage(async m=>{
       if (!m || this.panel!==panel) return;

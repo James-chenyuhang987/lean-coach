@@ -191,7 +191,7 @@ export function renderPanelHtml(view: HintViewModel, nonce: string, cspSource: s
   const verification = hint && view.verification ? `<section class="verification-step" aria-labelledby="verification-step-title"><h2 id="verification-step-title">修改后如何验证</h2><p>${escapeHtml(view.verification)}</p></section>` : '';
   const comparison = view.comparison ? `<section class="edit-comparison" aria-labelledby="edit-comparison-title"><h2 id="edit-comparison-title">Lean 检查前后对比</h2>${renderComparison(view.comparison)}</section>` : '';
   const lastLayer = hint && view.layer === 3 ? '<p class="muted">还卡着？可以把试写结果给老师或同学看。</p>' : '';
-  const source = view.source ? `<div class="source">${escapeHtml(view.source.label)} · 第 ${Math.max(1, Math.trunc(view.source.line))} 行${view.leanVersion ? ' · Lean '+escapeHtml(view.leanVersion) : ''}</div>` : '';
+  const source = view.source ? `<div class="source">${escapeHtml(view.source.label).replaceAll('_', '_<wbr>')} <span class="source-line">· 第 ${Math.max(1, Math.trunc(view.source.line))} 行</span>${view.leanVersion ? ' · Lean '+escapeHtml(view.leanVersion) : ''}</div>` : '';
   const notice = view.notice ? `<div class="notice-row"><p class="notice" role="status">${escapeHtml(view.notice)}</p></div>` : '';
   const guidanceLoading = view.guidanceRequest?.status === 'loading';
   const next = view.canAdvance && hint ? `<button id="next"${view.layer === 2 && view.everyday ? ' class="secondary"' : ''}${guidanceLoading ? ' disabled' : ''}>${view.layer === 1 ? '给个提示' : '再具体一点'}</button>` : '';
