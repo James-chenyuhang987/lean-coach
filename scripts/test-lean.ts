@@ -31,7 +31,7 @@ async function testDiagnosticCoverage(runner: ExperimentRunner, rules: Rule[]): 
     const snapshot = await runner.snapshot('file:///DiagnosticCoverage.lean', source, 1, positionAt(source, offset));
     assert.equal(snapshot.facts.hasDiagnostic, true, needle);
     if (needle === 'intro hp') {
-      // Both the editor cursor and the diagnostic CodeLens must reach the same continuation.
+      // Both the editor cursor and the inline diagnostic action must reach the same continuation.
       for (const state of [snapshot, await runner.snapshot(snapshot.uri, source, 1, snapshot.diagnostic.range.start)]) {
         assert.equal(state.facts.stateSelection, 'after-unsolved');
         assert.deepEqual(state.goals.map(g => g.type), ['P']);

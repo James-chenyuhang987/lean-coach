@@ -1,7 +1,7 @@
 import Mathlib.Data.Nat.Basic
 
 -- Lean Coach 新手村
--- 从第 1 关开始。点红线上的「Coach：为什么错？」。
+-- 从第 1 关开始。按住 ⌘（Windows / Linux 用 Ctrl）点击报错行末的 ✦。
 -- 每关最后一行故意写错了。改好这一关，再看下一关。
 
 -- 1 / 4   exact · 交出已有的证据

@@ -87,7 +87,7 @@ async function host() {
     env: { clipboard: { writeText: writeClipboard } },
     window: { activeTextEditor: undefined, visibleTextEditors: [{ document, viewColumn: 1 }], createOutputChannel: () => ({ appendLine() {}, dispose() {} }), showInformationMessage: vi.fn(), showTextDocument: vi.fn() },
     commands: { registerCommand: (id: string, action: (...args: any[]) => any) => { commands.set(id, action); return noop(); } },
-    languages: { getDiagnostics: () => editorError?[{message:'type mismatch',severity:0,range:new Range(new Position(2,2),new Position(2,17))}]:[], onDidChangeDiagnostics: noop, registerCodeLensProvider: noop },
+    languages: { getDiagnostics: () => editorError?[{message:'type mismatch',severity:0,range:new Range(new Position(2,2),new Position(2,17))}]:[], onDidChangeDiagnostics: noop },
     workspace: {
       textDocuments: [document],
       isTrusted: true, getConfiguration: () => ({ get: (name: string, fallback: any) => name === 'logging.enabled' ? true : fallback }),

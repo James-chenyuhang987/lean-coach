@@ -22,10 +22,29 @@ export async function run(): Promise<void> {
     assert(commands.includes(id),id);
   assert.equal(api.getView(),undefined,'Opening navigation alone must not analyze or modify the document');
   console.log('PASS Lean Coach sidebar and editor command open without running a diagnosis');
-  await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.severity === vscode.DiagnosticSeverity.Error), 'official Lean diagnostics for CodeLens');
+  await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.severity === vscode.DiagnosticSeverity.Error), 'official Lean diagnostics for inline actions');
   const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', document.uri);
-  const coachLens = lenses?.find(lens => lens.command?.command === 'leanCoach.explain');
-  assert(coachLens, 'The actual Lean error exposes the Coach CodeLens');
+  assert(!lenses.some(l => l.command?.command.startsWith('leanCoach.')), 'no Coach rows above the source');
+  const icons = async () => {
+    const range = new vscode.Range(document.positionAt(0),document.positionAt(document.getText().length));
+    const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>('vscode.executeInlayHintProvider', document.uri, range);
+    return hints.filter(h => Array.isArray(h.label) && h.label[0].value === '✦');
+  };
+  const iconAt = async (line: number) => {
+    for (let i=0;i<25;i++) {
+      const row = (await icons()).filter(h => h.position.line === line);
+      if (row.length) {
+        assert.equal(row.length,1);
+        assert(row[0].position.isEqual(document.lineAt(line).range.end));
+        const label = row[0].label;
+        assert(Array.isArray(label) && label[0].command, JSON.stringify(row[0]));
+        return label[0].command;
+      }
+      await new Promise(r=>setTimeout(r,100));
+    }
+    throw new Error('Missing Coach icon on line '+line);
+  };
+  await iconAt(2);
   const diagnostic = vscode.languages.getDiagnostics(document.uri).find(d=>d.severity===vscode.DiagnosticSeverity.Error && d.range.start.line===2);
   assert(diagnostic,'current diagnostic');
   await vscode.commands.executeCommand('leanCoach.inspectError',diagnostic,document.version-1,document.uri.toString());
@@ -72,6 +91,18 @@ export async function run(): Promise<void> {
     assert(document.getText().includes('rw [Nat.add_zero]'));
     assert(api.getView()?.proofCompleted);
     console.log('PASS standard library: trial, goal comparison, apply and full proof verification');
+    const edit = new vscode.WorkspaceEdit();
+    const source = 'example (P Q : Prop) : P ∧ Q ↔ Q ∧ P := by\n  ap\n';
+    edit.replace(document.uri, new vscode.Range(document.positionAt(0),document.positionAt(document.getText().length)), source);
+    assert(await vscode.workspace.applyEdit(edit));
+    await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => /unknown tactic/i.test(d.message)), 'partially typed ap');
+    const icon = await iconAt(1);
+    assert.deepEqual((await icons()).map(h => h.position.line),[1]);
+    await vscode.commands.executeCommand(icon.command,...(icon.arguments ?? []));
+    assert.equal(vscode.window.visibleTextEditors.find(e => e.document === document)?.selection.active.line,1);
+    assert.equal(document.getText(),source);
+    assert.match(api.getView()?.originalDiagnostic ?? '', /unknown tactic/i,JSON.stringify(api.getView()));
+    console.log('PASS partial tactic ap has one clickable icon, no duplicate on by');
     return;
   }
   await vscode.commands.executeCommand('leanCoach.askModel');
@@ -123,6 +154,17 @@ export async function run(): Promise<void> {
     edit.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)), source);
     assert(await vscode.workspace.applyEdit(edit));
   };
+  const lattice = 'import Mathlib\nvariable {α : Type} [SemilatticeInf α] (x y : α)\nexample : x ⊓ y = y ⊓ x := by\n  ';
+  await setSource(lattice+'ap\n');
+  await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.range.start.line === 3 && /unknown tactic/i.test(d.message)), 'ap in a lattice proof');
+  await iconAt(3);
+  assert.deepEqual((await icons()).map(h=>h.position.line),[3]);
+  await setSource(lattice+'apply antisymm\nexample : False := by\n  exact True.intro\n');
+  await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.range.start.line === 5), 'an independent type mismatch');
+  await iconAt(3);
+  await iconAt(5);
+  assert.deepEqual((await icons()).map(h=>h.position.line).sort(),[3,5]);
+  console.log('PASS lattice screenshots: ap and apply antisymm, neighboring errors stay separate');
   const setError = 'import Mathlib\nexample (s t : Set ℕ) (x : ℕ) (ht : x ∈ t) : x ∈ s ∪ t := by\n  exact ht\n';
   await setSource(setError);
   const sourceEditor = vscode.window.activeTextEditor!;
@@ -288,13 +330,11 @@ export async function run(): Promise<void> {
   const induction = await readFile(path.resolve(__dirname, '../tests/fixtures/induction.revert_before_induction.positive.lean'), 'utf8');
   await setSource(induction);
   await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => /Tactic `introN?` failed/.test(d.message)), 'official induction intro diagnostic');
-  const inductionLenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', document.uri);
-  const inductionLens = inductionLenses?.find(lens => lens.command?.command === 'leanCoach.explain' && lens.range.start.line === 7);
-  assert(inductionLens?.command, 'Failed intro inside induction exposes a Coach CodeLens');
-  await vscode.commands.executeCommand(inductionLens.command.command, ...inductionLens.command.arguments!);
+  const inductionIcon = await iconAt(7);
+  await vscode.commands.executeCommand(inductionIcon.command, ...(inductionIcon.arguments ?? []));
   assert.equal(api.getView()?.status, 'hint', JSON.stringify(api.getView()));
   assert.equal(api.getView()?.layer, 1);
-  console.log('PASS extension CodeLens: official rw and induction diagnostics open verified hints');
+  console.log('PASS extension inline icons: official rw and induction diagnostics open verified hints');
   for (const [file, marker, usage] of [
     ['rw.distributive_structure.positive.lean', 'rw [', 'rw'],
     ['rw.expanded_notation.positive.lean', 'rw [', 'rw'],
@@ -400,15 +440,13 @@ export async function run(): Promise<void> {
 
   await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.message.includes('Unknown constant `Nat.add_zer`')), 'unknown name diagnostic');
   const spelling = document.positionAt(document.getText().indexOf('exact Nat.add_zer n'));
-  const spellingLenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', document.uri);
-  const spellingLens = spellingLenses?.find(lens => lens.command?.command === 'leanCoach.explain' && lens.range.start.line === spelling.line);
-  assert(spellingLens?.command, 'An unknown theorem name is reachable from the Coach CodeLens');
-  await vscode.commands.executeCommand(spellingLens.command.command, ...spellingLens.command.arguments!);
+  const spellingIcon = await iconAt(spelling.line);
+  await vscode.commands.executeCommand(spellingIcon.command, ...(spellingIcon.arguments ?? []));
   assert.equal(api.getView()?.guidanceSource, 'lean-diagnostic');
   assert.equal(api.getView()?.canRequestGuidance, true);
   assert(api.getView()?.nextStep?.includes('大小写'));
   assert.equal(api.getView()?.guidanceRequest, undefined);
   await vscode.commands.executeCommand('leanCoach.nextHint');
   assert.equal(api.getView()?.layer, 2);
-  console.log('PASS extension diagnostic coverage: screenshot repair and unclassified error via CodeLens');
+  console.log('PASS extension diagnostic coverage: screenshot repair and unclassified error via inline icon');
 }

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import path from 'node:path';
+import { inspectTitle, registerInlineErrors } from './inline';
 import type { CoachMode } from '../core/types';
 import { issueLabel, recent, type Entry, type Memory } from '../core/debug';
 
@@ -29,6 +30,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
   private readonly view: vscode.TreeView<vscode.TreeItem>;
 
   constructor(context: vscode.ExtensionContext, private readonly actions: SidebarActions) {
+    registerInlineErrors(context);
     this.editor = vscode.window.activeTextEditor;
     this.view = vscode.window.createTreeView('leanCoach.home', {treeDataProvider: this});
     context.subscriptions.push(this.view, this.changed,
@@ -45,7 +47,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
         provideCodeActions(document, range, context) {
           const first = context.diagnostics.find(d=>d.severity === vscode.DiagnosticSeverity.Error && d.range.intersection(range));
           if (!first) return [];
-          const title = 'Lean Coach：为什么错？';
+          const title = inspectTitle;
           const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
           action.diagnostics = [first];
           // Reuse the sidebar's version, URI and live diagnostic checks. Opening

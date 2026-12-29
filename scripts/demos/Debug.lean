@@ -1,6 +1,6 @@
 import Mathlib.Data.Nat.Basic
 
--- 点红线处的「Coach：为什么错？」，检查建议后选择「应用修改」。
+-- 按住 ⌘（Windows / Linux 用 Ctrl）点击报错行末的 ✦，检查建议后选择「应用修改」。
 example (a : Nat) : a + 0 = a := by
   rw [Nat.zero_add] -- 演示起点
 

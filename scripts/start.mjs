@@ -85,7 +85,7 @@ async function main() {
   run(code, ['--new-window', `--extensionDevelopmentPath=${root}`, workspace, '--goto', `${selected}:${line}:3`]);
   console.log('\n已发送启动请求。请在新打开的 VS Code 窗口中使用：\n');
   console.log('  • 如出现工作区信任提示，请在确认是自己的项目后选择信任。');
-  console.log('  • 等待 Lean 报错出现，点击「Coach：为什么错？」。');
+  console.log('  • 按住 ⌘（Windows / Linux 用 Ctrl）点击报错行末的 ✦。');
   console.log('  • 首次分析需要加载 Lean / Mathlib，可能需要几十秒。');
   if (board) console.log('  • 前两题练习推理方向，后两题对照环和群中的运算顺序。');
   if (everyday) console.log('  • 展开「为什么会报错？」查看本地解释。');

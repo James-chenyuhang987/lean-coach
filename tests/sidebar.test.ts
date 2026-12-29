@@ -18,7 +18,8 @@ vi.mock('vscode', () => {
       registerCommand(id: string, fn: (...args:unknown[])=>unknown) { mock.commands.set(id,fn); return event(); },
       executeCommand:mock.run,
     },
-    languages:{onDidChangeDiagnostics:event,registerCodeActionsProvider:event}, CodeActionKind:{QuickFix:'quickfix'},
+    workspace:{onDidChangeTextDocument:event,onDidCloseTextDocument:event},
+    languages:{registerInlayHintsProvider:event,onDidChangeDiagnostics:event,registerCodeActionsProvider:event}, CodeActionKind:{QuickFix:'quickfix'},
     window:{
       createTreeView:()=>({onDidChangeVisibility:event}), onDidChangeActiveTextEditor:event,
       onDidChangeVisibleTextEditors:event, showQuickPick:mock.pick, showInformationMessage:mock.notice,

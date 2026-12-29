@@ -87,7 +87,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   const rules: Rule[] = await loadRules(path.join(context.extensionPath, 'rules'));
   let session: Session | undefined, panel: CoachPanel | undefined, lastView: HintViewModel | undefined;
   let debounce: NodeJS.Timeout | undefined;
-  const lensChanged = new vscode.EventEmitter<void>();
   let editingSettings: Promise<void> | undefined;
 
   const mine = new Profile(context, () => {
@@ -590,7 +589,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     }
     s.source = document.getText(); s.version = document.version;
     const diagnostics = vscode.languages.getDiagnostics(uri).filter(d => d.severity === vscode.DiagnosticSeverity.Error);
-    const selected = diagnostics.find(d => d.range.contains(position!)) ?? diagnostics.find(d => d.range.start.line === position!.line);
+    const selected = diagnostics.find(d => d.range.start.line === position!.line && d.range.start.character === position!.character)
+      ?? diagnostics.find(d => d.range.start.line === position!.line && d.range.contains(position!))
+      ?? diagnostics.find(d => d.range.start.line === position!.line)
+      ?? diagnostics.find(d => d.range.contains(position!));
     await analyze(s, selected && plainDiagnostic(selected));
     if (session === s) panel?.reveal?.();
   }
@@ -663,18 +665,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     }
   }
 
-  context.subscriptions.push(output, lensChanged,
-    vscode.languages.registerCodeLensProvider([{ language: 'lean4', scheme: 'file' }, { language: 'lean', scheme: 'file' }], {
-      onDidChangeCodeLenses: lensChanged.event,
-      provideCodeLenses(document) {
-        const seen = new Set<number>();
-        return vscode.languages.getDiagnostics(document.uri).filter(d => d.severity === vscode.DiagnosticSeverity.Error).flatMap(d => {
-          if (seen.has(d.range.start.line)) return []; seen.add(d.range.start.line);
-          return [new vscode.CodeLens(new vscode.Range(d.range.start, d.range.start), { title: 'Coach：为什么错？', command: 'leanCoach.explain', arguments: [document.uri, d.range.start] })];
-        });
-      }
-    }),
-    vscode.languages.onDidChangeDiagnostics(() => lensChanged.fire()),
+  context.subscriptions.push(output,
     vscode.commands.registerCommand('leanCoach.search',search),
     vscode.commands.registerCommand('leanCoach.mine', () => mine.open()),
     vscode.commands.registerCommand('leanCoach.applyRepair', applyRepair),

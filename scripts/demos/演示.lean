@@ -1,7 +1,7 @@
 import Mathlib.Data.Nat.Basic
 
--- 四道演示，每题用 3 到 5 步完成。在「演示起点」的报错上方点「Coach：为什么错？」。
--- 若入口没出现，把光标放到那一行，按 Cmd+Shift+P，运行「Lean Coach：为什么错？」。
+-- 四道演示，每题用 3 到 5 步完成。按住 ⌘（Windows / Linux 用 Ctrl）点击报错行末的 ✦。
+-- 若入口没出现，把光标放到那一行，按 Cmd+Shift+P，运行「Lean Coach：诊断报错」。
 -- 点「在尝试区试一步」，输入一条指令，再点「用 Lean 检查」。通过后复制写法，
 -- 按面板说明替换报错行或接在上一条指令下面。在 Lean InfoView 查看剩余目标。
 

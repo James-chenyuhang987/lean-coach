@@ -1,7 +1,7 @@
 import Mathlib.Data.Nat.Basic
 
 -- 这里故意留了四处错误，可以逐题练习。
--- 在红线处点「Coach：为什么错？」→「换个生活例子」。
+-- 按住 ⌘（Windows / Linux 用 Ctrl）点击报错行末的 ✦→「换个生活例子」。
 
 -- 1. 假设下过雨就会地湿。知道下过雨，怎样说明地面是湿的？
 example (P Q : Prop) (h : P → Q) (hp : P) : Q := by
