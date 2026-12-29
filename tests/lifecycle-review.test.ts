@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import * as i18n from '../src/i18n';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
@@ -104,6 +105,7 @@ async function host() {
     },
   };
   const injected: Record<string, unknown> = {
+    './i18n': i18n,
     vscode, 'node:path': path, 'node:crypto': crypto, 'node:fs/promises': fs,
     './lean/runner': { ExperimentRunner: FakeRunner,diagnosticKind:()=> 'type_mismatch' }, './lean/environment': { findProject: async () => '/course' }, './lean/source': sourceHelpers,
     './core/rules': { loadRules: async () => [], classify: () => unknownError ? undefined : signature, diagnose: () => ({ signature,

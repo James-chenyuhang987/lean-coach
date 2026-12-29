@@ -1,0 +1,21 @@
+{
+  "displayName": "Lean Coach",
+  "description": "Understand Lean errors, try fixes with your local Lean installation and review recurring mistakes.",
+  "leanCoach.open": "Lean Coach: Open Sidebar",
+  "leanCoach.search": "Lean Coach: Find a Lemma",
+  "leanCoach.history": "Lean Coach: Diagnostic History",
+  "leanCoach.mine": "Lean Coach: Learning Memory",
+  "leanCoach.switchMode": "Lean Coach: Switch Mode",
+  "leanCoach.explain": "Lean Coach: Diagnose Error",
+  "leanCoach.settings": "Lean Coach: AI Settings",
+  "leanCoach.cancel": "Lean Coach: Cancel Analysis",
+  "leanCoach.retry": "Lean Coach: Retry Analysis",
+  "leanCoach.revealSource": "Lean Coach: Go to Source",
+  "leanCoach.showLogs": "Lean Coach: Show Local Logs",
+  "leanCoach.clearLogs": "Lean Coach: Clear Local Logs",
+  "leanCoach.language": "Lean Coach: Switch Language",
+  "leanCoach.maxCandidates": "Maximum number of candidates to check per analysis.",
+  "leanCoach.logging.enabled": "Keep local logs of hint levels, elapsed time and results. Source code is excluded.",
+  "language.auto": "Match the VS Code display language",
+  "language.description": "Language for Coach panels, diagnoses and AI explanations. Command Palette titles follow VS Code."
+}

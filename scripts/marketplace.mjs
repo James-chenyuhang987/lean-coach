@@ -28,6 +28,7 @@ try {
   }
   assert.ok(!manifest.includes('Microsoft.VisualStudio.Code.PreRelease'), '此命令只打包正式更新通道。');
   for (const entry of [pkg.icon, 'assets/coach.svg', 'assets/coach-dark.svg', pkg.main.replace(/^\.\//, ''), 'readme.md', 'changelog.md', 'lean/LeanCoachTools.lean', 'data/course-c02.json',
+    'package.nls.json', 'package.nls.zh.json', 'package.nls.zh-cn.json',
     'rules/rw_failure.yaml', 'rules/apply_exact_type_mismatch.yaml', 'rules/algebra_failure.yaml',
     'rules/simp_unsolved_goals.yaml', 'rules/induction_weak_hypothesis.yaml']) {
     assert.ok(zip.file('extension/' + entry), '安装包缺少 ' + entry);

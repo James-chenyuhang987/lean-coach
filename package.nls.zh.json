@@ -1,0 +1,21 @@
+{
+  "displayName": "Lean Coach · Lean 卡壳教练",
+  "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
+  "leanCoach.open": "Lean Coach：打开侧栏",
+  "leanCoach.search": "Lean Coach：查引理",
+  "leanCoach.history": "Lean Coach：历史诊断",
+  "leanCoach.mine": "Lean Coach：我的学习记忆",
+  "leanCoach.switchMode": "Lean Coach：切换模式",
+  "leanCoach.explain": "Lean Coach：诊断报错",
+  "leanCoach.settings": "Lean Coach：设置",
+  "leanCoach.cancel": "Lean Coach：取消分析",
+  "leanCoach.retry": "Lean Coach：重新分析",
+  "leanCoach.revealSource": "Lean Coach：回到代码",
+  "leanCoach.showLogs": "Lean Coach：查看本地日志",
+  "leanCoach.clearLogs": "Lean Coach：清理本地日志",
+  "leanCoach.language": "Lean Coach：切换语言",
+  "leanCoach.maxCandidates": "一次分析允许的候选实验数。",
+  "leanCoach.logging.enabled": "仅在本机记录提示层数、耗时和结果，不记录源码。",
+  "language.auto": "跟随 VS Code 显示语言",
+  "language.description": "面板、诊断和 AI 解释的显示语言。命令面板标题跟随 VS Code。"
+}

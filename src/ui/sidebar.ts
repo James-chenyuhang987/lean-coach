@@ -1,8 +1,9 @@
+import { t, locale } from '../i18n';
 import * as vscode from 'vscode';
 import path from 'node:path';
 import { inspectTitle, registerInlineErrors } from './inline';
 import type { CoachMode } from '../core/types';
-import { issueLabel, recent, type Entry, type Memory } from '../core/debug';
+import { issueLabel, topicLabel, recent, type Entry, type Memory } from '../core/debug';
 
 interface SidebarActions {
   mode(): CoachMode;
@@ -28,9 +29,10 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
   readonly onDidChangeTreeData = this.changed.event;
   private editor?: vscode.TextEditor;
   private readonly view: vscode.TreeView<vscode.TreeItem>;
+  private readonly refreshIcons: () => void;
 
   constructor(context: vscode.ExtensionContext, private readonly actions: SidebarActions) {
-    registerInlineErrors(context);
+    this.refreshIcons = registerInlineErrors(context);
     this.editor = vscode.window.activeTextEditor;
     this.view = vscode.window.createTreeView('leanCoach.home', {treeDataProvider: this});
     context.subscriptions.push(this.view, this.changed,
@@ -47,7 +49,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
         provideCodeActions(document, range, context) {
           const first = context.diagnostics.find(d=>d.severity === vscode.DiagnosticSeverity.Error && d.range.intersection(range));
           if (!first) return [];
-          const title = inspectTitle;
+          const title = inspectTitle();
           const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
           action.diagnostics = [first];
           // Reuse the sidebar's version, URI and live diagnostic checks. Opening
@@ -77,6 +79,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
   }
 
   refresh() { this.changed.fire(); }
+  refreshLanguage() { this.refreshIcons(); this.refresh(); }
 
   private source() {
     const editor = this.editor;
@@ -93,21 +96,22 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
 
   getChildren(parent?: vscode.TreeItem): vscode.TreeItem[] {
     if (parent?.id === 'settings') return [
-      row('ai','AI 解释与模型','sparkle','leanCoach.settings'),
-      row('options','插件设置','sliders','workbench.action.openSettings','@ext:james-chenyuhang987.lean-coach')
+      row('ai',t('AI 解释与模型','AI explanations and model'),'sparkle','leanCoach.settings'),
+      row('language',t('切换语言 · English','Language · 简体中文'),'globe','leanCoach.language'),
+      row('options',t('插件设置','Extension settings'),'sliders','workbench.action.openSettings','@ext:james-chenyuhang987.lean-coach')
     ];
     const editor = this.source();
     const diagnostics = editor ? this.diagnostics(editor) : [];
     if (parent?.id === 'file') {
       if (!editor) return [];
-      const cursor = row('cursor','诊断光标所在行','target','leanCoach.inspectCursor');
-      if (!diagnostics.length) return [cursor, row('empty','暂未收到 Lean 报错','info')];
+      const cursor = row('cursor',t('诊断光标所在行','Diagnose at cursor'),'target','leanCoach.inspectCursor');
+      if (!diagnostics.length) return [cursor, row('empty',t('暂未收到 Lean 报错','No Lean errors reported'),'info')];
       const entries = diagnostics.map((d,index)=>{
         const {line,character} = d.range.start;
-        const item = row('error-'+index, '第 ' + (line+1) + ' 行', 'error', 'leanCoach.inspectError',
+        const item = row('error-'+index, t(`第 ${line+1} 行`, `Line ${line+1}`), 'error', 'leanCoach.inspectError',
           d, editor.document.version, editor.document.uri.toString());
         item.description = d.message.split('\n')[0].slice(0,100);
-        item.tooltip = '点击诊断 · 第 ' + (character+1) + ' 列\n' + d.message.slice(0,600);
+        item.tooltip = t(`点击诊断 · 第 ${character+1} 列`, `Click to diagnose · Column ${character+1}`) + '\n' + d.message.slice(0,600);
         item.iconPath = new vscode.ThemeIcon('error', new vscode.ThemeColor('errorForeground'));
         return item;
       });
@@ -116,26 +120,28 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
     const mode = (value: 'debug'|'engineer', title: string, icon: string, tip: string) => {
       const active = this.actions.mode() === value;
       const item = row(value,title,active ? 'check' : icon,'leanCoach.switchMode',value);
-      if (active) item.description = '当前';
+      if (active) item.description = t('当前','Active');
       item.tooltip = tip;
       return item;
     };
-    const history = row('history','历史诊断','history','leanCoach.history');
+    const history = row('history',t('历史诊断','Diagnostic history'),'history','leanCoach.history');
     const count = recent(this.actions.memory.rows).length;
-    history.description = this.actions.memory.prefs.enabled ? (count ? '近 30 天 · ' + count : '') : '记录已暂停';
-    const settings = row('settings','设置','settings-gear');
+    history.description = this.actions.memory.prefs.enabled ? (count ? t('近 30 天 · ','Past 30 days · ') + count : '') : t('记录已暂停','Recording paused');
+    const settings = row('settings',t('设置','Settings'),'settings-gear');
     settings.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
-    const file = editor ? row('file','当前文件','file-code') : row('choose','打开 Lean 文件','folder-opened','workbench.action.quickOpen','.lean');
+    const file = editor ? row('file',t('当前文件','Current file'),'file-code') : row('choose',t('打开 Lean 文件','Open a Lean file'),'folder-opened','workbench.action.quickOpen','.lean');
     if (editor) {
       file.collapsibleState = vscode.TreeItemCollapsibleState.Expanded;
       file.description = path.basename(editor.document.fileName);
-      file.tooltip = file.description + ' · ' + diagnostics.length + ' 个报错。点击报错定位并分析。';
+      const n = diagnostics.length;
+      file.tooltip = file.description + ' · ' + t(`${n} 个报错。点击报错定位并分析。`,
+        n === 0 ? 'No errors reported.' : `${n} ${n===1?'error':'errors'}. Select an error to diagnose it.`);
     }
     return [
-      mode('debug','Debug 模式','debug-alt','看报错和 Lean 验证过的改法'),
-      mode('engineer','工程师模式','tools','查看候选实验、耗时和剩余目标'),
-      row('search','查引理','search','leanCoach.search'),
-      row('memory','我的学习记忆','type-hierarchy','leanCoach.mine'), history, settings, file,
+      mode('debug',t('Debug 模式','Debug mode'),'debug-alt',t('看报错和 Lean 验证过的改法','See errors and fixes checked by Lean')),
+      mode('engineer',t('工程师模式','Engineer mode'),'tools',t('查看候选实验、耗时和剩余目标','Inspect candidates, timings and remaining goals')),
+      row('search',t('查引理','Find a lemma'),'search','leanCoach.search'),
+      row('memory',t('我的学习记忆','Learning memory'),'type-hierarchy','leanCoach.mine'), history, settings, file,
     ];
   }
 
@@ -147,7 +153,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
       this.diagnostics(editor).find(d=>d.range.isEqual(item.range) && d.message === item.message);
     if (!editor || !current) {
       this.refresh();
-      void vscode.window.showInformationMessage('报错已变化，请重新选择。');
+      void vscode.window.showInformationMessage(t('报错已变化，请重新选择。','The error changed. Select it again.'));
       return;
     }
     const pos = current.range.start;
@@ -160,17 +166,17 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
     const memory = this.actions.memory;
     const rows = recent(memory.rows).reverse();
     if (!rows.length) {
-      const message = memory.prefs.enabled ? '近 30 天没有诊断记录。点击 Lean 文件中的报错开始诊断。' : '学习记忆已暂停，目前没有诊断记录。';
-      if (await vscode.window.showInformationMessage(message,'我的学习记忆'))
+      const message = memory.prefs.enabled ? t('近 30 天没有诊断记录。点击 Lean 文件中的报错开始诊断。','No diagnoses in the last 30 days. Select an error in a Lean file to begin.') : t('学习记忆已暂停，目前没有诊断记录。','Learning memory is paused. There are no diagnoses yet.');
+      if (await vscode.window.showInformationMessage(message,t('我的学习记忆','Learning memory')))
         await vscode.commands.executeCommand('leanCoach.mine');
       return;
     }
     const choice = await vscode.window.showQuickPick(rows.map(entry=>({
       label: issueLabel(entry),
-      description: entry.topic + ' · ' + (entry.fixed ? '已修复' : '未确认'),
-      detail: new Date(entry.at).toLocaleString('zh-CN'),
+      description: topicLabel(entry.topic) + ' · ' + (entry.fixed ? t('已修复','Fixed') : t('未确认','Unconfirmed')),
+      detail: new Date(entry.at).toLocaleString(locale()),
       entry,
-    })), {title:'历史诊断 · 当前工作区近 30 天',placeHolder:'搜索报错、指令或修复状态，回车查看记录',matchOnDescription:true,matchOnDetail:true});
+    })), {title:t('历史诊断 · 当前工作区近 30 天','Diagnostic history · Past 30 days in this workspace'),placeHolder:t('搜索报错、指令或修复状态，回车查看记录','Search errors, tactics or status, then press Enter to review'),matchOnDescription:true,matchOnDetail:true});
     if (choice && recent(memory.rows).includes(choice.entry)) this.actions.review(choice.entry);
   }
 }

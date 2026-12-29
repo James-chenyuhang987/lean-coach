@@ -13,6 +13,7 @@ export interface CoachPanelCallbacks {
   search(): Promise<void>;
   applyRepair(version: number): Promise<void>;
   switchMode(): void;
+  language(): void;
   settings(): void;
   askModel(): void;
   requestGuidance(): void;
@@ -75,6 +76,7 @@ export class CoachPanel implements vscode.Disposable {
       else if (data.type === 'diagramViewed' && this.view.box) callbacks.diagramViewed();
       else if (data.type === 'mine') callbacks.mine();
       else if (data.type === 'switchMode') callbacks.switchMode();
+      else if (data.type === 'language') callbacks.language();
       else if (data.type === 'settings') callbacks.settings();
       else if (data.type === 'askModel' && this.view.canAskModel && this.view.modelSuggestion?.status !== 'loading') callbacks.askModel();
       else if (data.type === 'requestGuidance' && this.view.canRequestGuidance && this.view.guidanceRequest?.status !== 'loading') callbacks.requestGuidance();

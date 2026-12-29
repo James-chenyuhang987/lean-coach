@@ -41,7 +41,7 @@ it('exposes navigation even without an active file, including both kinds of sett
   expect(items.map(r=>r.label)).toEqual(['Debug 模式','工程师模式','查引理','我的学习记忆','历史诊断','设置','打开 Lean 文件']);
   expect(items[1].description).toBe('当前');
   expect(items[0].command?.arguments).toEqual(['debug']);
-  expect(side.getChildren(items[5]).map(c=>c.command?.command)).toEqual(['leanCoach.settings','workbench.action.openSettings']);
+  expect(side.getChildren(items[5]).map(c=>c.command?.command)).toEqual(['leanCoach.settings','leanCoach.language','workbench.action.openSettings']);
   await mock.commands.get('leanCoach.open')!();
   expect(mock.run).toHaveBeenCalledWith(manifest.contributes.views.leanCoach[0].id+'.focus');
   expect(manifest.contributes.menus['editor/title'][0].command).toBe('leanCoach.open');

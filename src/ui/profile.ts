@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { defaults, recent, type Entry, type Memory } from '../core/debug';
@@ -15,8 +16,13 @@ export class Profile implements vscode.Disposable {
   save() {
     this.memory.rows = recent(this.memory.rows);
     void this.context.workspaceState.update('debug.memory.v1', this.memory).then(undefined, () => {
-      void vscode.window.showWarningMessage('本次学习记忆未能保存到工作区。');
+      void vscode.window.showWarningMessage(t('本次学习记忆未能保存到工作区。','Could not save learning memory in this workspace.'));
     });
+    this.draw();
+  }
+  refreshLanguage() {
+    if (!this.panel) return;
+    this.panel.title = t('我的 · 学习记忆','Learning memory');
     this.draw();
   }
   private draw(selected?: Entry) {
@@ -24,7 +30,7 @@ export class Profile implements vscode.Disposable {
   }
   open(selected?: Entry) {
     if (this.panel) { this.panel.reveal(); this.draw(selected); return; }
-    const panel = this.panel = vscode.window.createWebviewPanel('leanCoach.mine','我的 · 学习记忆',vscode.ViewColumn.Active,
+    const panel = this.panel = vscode.window.createWebviewPanel('leanCoach.mine',t('我的 · 学习记忆','Learning memory'),vscode.ViewColumn.Active,
       {enableScripts:true,localResourceRoots:[]});
     panel.iconPath = vscode.Uri.joinPath(this.context.extensionUri, 'assets', 'icon.png');
     panel.onDidDispose(()=>{this.panel = undefined;});
@@ -40,7 +46,7 @@ export class Profile implements vscode.Disposable {
         this.memory.prefs[m.key as keyof typeof defaults] = m.value;
       } else if (m.type==='clear' || m.type==='forget') {
         const all=m.type==='clear';
-        const confirm=await vscode.window.showWarningMessage(all?'清空本工作区所有学习记忆？':'忘记这一次诊断？',{modal:true},'确认删除');
+        const confirm=await vscode.window.showWarningMessage(all?t('清空本工作区所有学习记忆？','Clear all learning memory for this workspace?'):t('忘记这一次诊断？','Forget this diagnosis?'),{modal:true},t('确认删除','Delete'));
         if (!confirm || this.panel!==panel) return;
         this.memory.rows = all ? [] : this.memory.rows.filter(r=>r.key!==m.key || r.at!==m.at);
       } else return;

@@ -17,6 +17,8 @@ export async function run(): Promise<void> {
   assert(extension, 'Lean Coach extension is installed in development host');
   await vscode.commands.executeCommand('leanCoach.open',document.uri);
   const api = await extension.activate();
+  // The test host always has its own temporary user-data directory.
+  await vscode.commands.executeCommand('leanCoach.language','zh-CN');
   const commands = await vscode.commands.getCommands();
   for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.search','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError'])
     assert(commands.includes(id),id);
@@ -80,11 +82,34 @@ export async function run(): Promise<void> {
   assert(api.getView()?.canAskModel);
   assert.equal(api.getView()?.modelSuggestion, undefined);
   assert((await vscode.commands.getCommands()).includes('leanCoach.settings'));
+  const original=api.getView()!;
+  await vscode.commands.executeCommand('leanCoach.language','en');
+  await waitFor(()=>api.getView()?.debug?.compare?.[0]==='Pattern','English diagnosis');
+  const translated=api.getView()!;
+  assert.equal(translated.sessionId,original.sessionId);
+  assert.equal(translated.trialVersion,original.trialVersion);
+  assert.equal(translated.debug?.title,'Wrong side of the operation');
+  assert.deepEqual(translated.checks,original.checks);
+  assert.equal(translated.originalDiagnostic,original.originalDiagnostic);
+  assert.equal(translated.modelSuggestion,undefined);
+  assert.equal((await iconAt(2)).title,'Lean Coach: Diagnose Error');
+  await vscode.commands.executeCommand('leanCoach.mine');
+  await waitFor(()=>vscode.window.tabGroups.all.some(group=>group.tabs.some(tab=>tab.label==='Learning memory')),'English memory title');
+  await vscode.commands.executeCommand('leanCoach.language','zh-CN');
+  await waitFor(()=>api.getView()?.debug?.title===original.debug?.title,'restore Chinese');
+  await waitFor(()=>vscode.window.tabGroups.all.some(group=>group.tabs.some(tab=>tab.label.includes('学习记忆'))),'Chinese memory title');
+  await vscode.commands.executeCommand('leanCoach.revealSource');
+  console.log('PASS live English/Chinese switch, memory, diagnostics, inline tooltip and session identity');
   if (process.env.LEAN_COACH_CORE_TEST==='1') {
     const before=document.getText();
     await vscode.commands.executeCommand('leanCoach.tryStep','rw [Nat.add_zero]',document.version);
     const checked=api.getView()?.trial;
     assert(checked?.status==='done' && checked.canCopy && checked.comparison?.after.length===0);
+    await vscode.commands.executeCommand('leanCoach.language','en');
+    const englishTrial=api.getView()?.trial;
+    assert(englishTrial?.status==='done' && englishTrial.id===checked.id && englishTrial.message.includes('closed'));
+    await vscode.commands.executeCommand('leanCoach.language','zh-CN');
+    assert.deepEqual(api.getView()?.trial,checked);
     assert.equal(document.getText(),before);
     await vscode.commands.executeCommand('leanCoach.applyRepair',document.version);
     await waitFor(()=>api.getView()?.status==='resolved','verified core edit');

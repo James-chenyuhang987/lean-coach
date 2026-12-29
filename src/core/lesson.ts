@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
 
 export interface Lesson {
@@ -64,9 +65,9 @@ export function retryCue(snapshot: AnalysisSnapshot, code: string, lesson?: Less
   if (goal && lesson?.choices?.includes(code.trim())) {
     const evidence = goal.hypotheses.find(h => code.trim() === 'exact ' + h.name);
     if (evidence) return evidence.type.includes(' → ')
-      ? '这是一条规则。试试用 apply，看看它还需要什么。'
-      : `${evidence.name} 证明的是 ${evidence.type}，现在要证明 ${goal.type}。`;
-    if (code.trim().startsWith('rw ')) return '换个方向试试。← 表示从等式右边往左换。';
+      ? t('这是一条规则。试试用 apply，看看它还需要什么。','This is a rule. Try apply to see which premises it needs.')
+      : t(`${evidence.name} 证明的是 ${evidence.type}，现在要证明 ${goal.type}。`, `${evidence.name} proves ${evidence.type}. The current goal is ${goal.type}.`);
+    if (code.trim().startsWith('rw ')) return t('换个方向试试。← 表示从等式右边往左换。','Try the other direction. ← rewrites from right to left.');
   }
-  return '展开报错，先看第一句，再改一处试试。';
+  return t('展开报错，先看第一句，再改一处试试。','Expand the error, read the first line and change one thing.');
 }

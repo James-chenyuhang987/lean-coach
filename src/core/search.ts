@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import catalog from '../../data/course-c02.json';
 import type { AnalysisSnapshot, LemmaInfo } from './types';
 
@@ -31,16 +32,64 @@ const aliases:Record<string,string> = {
   add_comm:'加法交换律',mul_comm:'乘法交换律',add_assoc:'加法结合律',mul_assoc:'乘法结合律',
   mul_add:'左乘分配律',add_mul:'右乘分配律',add_zero:'右加零',zero_add:'左加零',pow_two:'平方展开',
 };
+// Search both vocabularies in either UI language. Local names and types are
+// supplied by Lean and must never be translated.
+const purposes: Record<string,string> = {
+  mul_comm:'Commutativity of multiplication', mul_assoc:'Associativity of multiplication',
+  mul_add:'Left distributivity over addition', add_mul:'Right distributivity over addition',
+  add_assoc:'Associativity of addition', two_mul:'Twice a term as a sum', pow_two:'Expand a square',
+  mul_sub:'Distribute multiplication over subtraction', add_sub:'Regroup addition and subtraction',
+  sub_sub:'Regroup successive subtractions', add_zero:'Add zero on the right', sub_self:'Subtract a term from itself',
+  add_comm:'Commutativity of addition', zero_add:'Add zero on the left', neg_add_cancel:'Cancel the additive inverse on the left',
+  mul_one:'Multiply by one on the right', one_mul:'Multiply by one on the left', sub_eq_add_neg:'Subtract by adding a negative',
+  inv_mul_cancel:'Cancel the multiplicative inverse on the left', add_neg_cancel:'Cancel the additive inverse on the right',
+  neg_add_cancel_left:'Cancel opposite terms on the left', add_neg_cancel_right:'Cancel opposite terms on the right',
+  add_left_cancel:'Cancel a shared left summand', add_right_cancel:'Cancel a shared right summand',
+  mul_zero:'Multiply by zero on the right',zero_mul:'Multiply by zero on the left',
+  neg_eq_of_add_eq_zero:'A zero sum gives an additive inverse',eq_neg_of_add_eq_zero:'Solve a zero sum for the first term',
+  neg_zero:'The negative of zero',neg_neg:'Double negation',self_sub:'Subtract a term from itself',
+  one_add_one_eq_two:'One plus one is two',mul_inv_cancel:'Cancel the inverse on the right',
+  mul_inv_rev:'Reverse factors in the inverse of a product',succ_eq_add_one:'Successor as addition by one',
+  add_succ:'Add a successor',sq_nonneg:'A square is nonnegative',abs_add_le:'Triangle inequality for absolute values',
+  abs_nonneg:'Absolute value is nonnegative',dist_triangle:'Triangle inequality for distance',dist_nonneg:'Distance is nonnegative',
+  dvd_trans:'Transitivity of divisibility',le_trans:'Transitivity of ≤',lt_trans:'Transitivity of <',
+  le_antisymm:'Antisymmetry proves equality from two inequalities',min_le_left:'Minimum is at most the left argument',
+  min_le_right:'Minimum is at most the right argument',le_max_left:'Left argument is at most the maximum',
+  le_max_right:'Right argument is at most the maximum',mul_le_mul_of_nonneg_right:'Multiply an inequality by a nonnegative right factor',
+  mul_le_mul_of_nonneg_left:'Multiply an inequality by a nonnegative left factor',
+  exp_le_exp:'Monotonicity of the exponential',log_le_log:'Monotonicity of the logarithm',
+  'And.left':'Left conjunct', 'And.right':'Right conjunct','And.intro':'Prove a conjunction',
+  'Or.inl':'Prove a disjunction on the left','Or.inr':'Prove a disjunction on the right','Or.elim':'Split a disjunction into cases',
+  'Iff.mp':'Equivalence from left to right','Iff.mpr':'Equivalence from right to left','Iff.intro':'Prove both directions of an equivalence',
+  'Exists.intro':'Give an existential witness',not_forall:'Negate a universal quantifier',
+  mem_union:'Union membership',mem_inter_iff:'Intersection membership',mem_diff:'Set difference membership',
+  mem_iUnion:'Indexed union membership',mem_iInter:'Indexed intersection membership',ext:'Set equality by extensionality',
+  mem_image:'Image membership',mem_preimage:'Preimage membership',mem_range:'Range membership',
+  inter_subset_left:'Intersection is a subset of the left set',inter_subset_right:'Intersection is a subset of the right set',
+  subset_union_left:'Left set is a subset of the union',subset_union_right:'Right set is a subset of the union',
+  funext:'Function extensionality from pointwise equality',leftInverse_invFun:'Left inverse of an injection',
+  invFun_eq:'Inverse at a point in the range','Function.Injective.comp':'Composition of injective functions',
+  'Function.Surjective.comp':'Composition of surjective functions',if_pos:'If condition is true',if_neg:'If condition is false'
+};
+function purposeEn(name:string) {
+  const key = name.split('.').at(-1)!;
+  const value = purposes[name] ?? purposes[key] ?? key.replaceAll('_',' ');
+  return name.startsWith('Nat.') ? 'Natural numbers · '+value : value;
+}
+function searchTerms(text:string) {
+  return text.toLowerCase().replace(/commutative|commutativity/g,'commutativ')
+    .replace(/associative|associativity/g,'associativ').replace(/non[- ]negative/g,'nonnegative');
+}
 const index = new Map(catalog.apis.map(a=>[a.name,[aliases[a.name],a.purpose].filter(Boolean).join(' · ')]));
 for(const [name,label] of Object.entries(extra)) index.set(name,label);
 export const safeName = /^[\p{L}_][\p{L}\p{N}_']*(?:\.[\p{L}_][\p{L}\p{N}_']*)*$/u;
 export function lookup(query:string, s?:AnalysisSnapshot) {
-  const pool = new Map(index);
+  const pool = new Map([...index].map(([name,zh]) => [name,t(zh,purposeEn(name))]));
   const goal = s?.goals[0];
-  for (const h of goal?.hypotheses ?? []) if (safeName.test(h.name)) pool.set(h.name,'当前条件 · '+h.type);
+  for (const h of goal?.hypotheses ?? []) if (safeName.test(h.name)) pool.set(h.name,t('当前条件 · ','Hypothesis · ')+h.type);
   for (const l of s?.lemmas ?? []) if (safeName.test(l.name) && !pool.has(l.name)) pool.set(l.name,l.type);
   const q=query.trim().toLowerCase();
-  const tokens=q.split(/\s+/).filter(Boolean);
+  const tokens=searchTerms(q).split(/\s+/).filter(Boolean);
   const target=goal?.type ?? '';
   const relevant = new Set<string>();
   for(const [pattern,terms] of [
@@ -51,7 +100,7 @@ export function lookup(query:string, s?:AnalysisSnapshot) {
   ] as const) if(pattern.test(target)) for(const name of terms.split(' ')) relevant.add(name);
   const rows = [];
   for(const [name,purpose] of pool) {
-    const text=(name+' '+purpose).toLowerCase();
+    const text=searchTerms(name+' '+purpose+(index.has(name) ? ' '+index.get(name)+' '+purposeEn(name) : ''));
     let score = (goal?.hypotheses.some(h=>h.name===name && h.type===target) ? 60 : 0) +
       (relevant.has(name)? 10 : 0) + (name.startsWith('Nat.') && goal?.hypotheses.some(h=>/^(Nat|ℕ)$/.test(h.type)) ? 2 : 0);
     if(q) {

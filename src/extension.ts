@@ -14,12 +14,44 @@ import { diagnosticHint } from './core/diagnostic-hints';
 import { LocalLogger } from './core/logger';
 import { goalContext, hintContextKey, rebaseRange, sameDeclaration } from './core/session';
 import { Sidebar } from './ui/sidebar';
+import { languages, locale, resolveLanguage, setLanguage, t, type LanguageSetting } from './i18n';
 import { Profile } from './ui/profile';
 import { record, debugInfo, recommended, type Entry } from './core/debug';
 import { CoachPanel } from './ui/panel';
 import { requestEverydayStory, requestModelGuidance, requestModelSuggestion, type ModelGuidance, type SuggestionContext } from './model/client';
 import { editModelSettings, readModelSettings } from './model/settings';
-import type { AnalysisSnapshot, CoachMode, CoachSettings, Diagnostic, Diagnosis, ExperimentPort, HintViewModel, Range, Rule, SessionOutcome } from './core/types';
+import type { AnalysisSnapshot, CompletedTrial, ExperimentResult, CoachMode, CoachSettings, Diagnostic, Diagnosis, ExperimentPort, HintViewModel, Range, Rule, SessionOutcome } from './core/types';
+
+// Retain Lean results, not localized feedback, so switching languages never
+// needs to re-run a trial or discard a draft.
+type CheckedStep = Omit<CompletedTrial,'message'|'nextStep'> & {
+  outcome: ExperimentResult['status'];
+  continuation: boolean;
+};
+function displayStep(step: CheckedStep, snapshot?: AnalysisSnapshot, lesson?: HintViewModel['lesson']): CompletedTrial {
+  const {outcome, continuation, ...trial} = step;
+  const remaining = trial.comparison?.after.length ?? 0;
+  let message = t('暂时无法检查这次尝试。','Could not check this step.');
+  let nextStep = t('可以再检查一次，或回到报错处用编辑器里的 Lean 检查。','Try again or check the error in the editor.');
+  if (trial.canCopy) {
+    message = remaining ? t(`Lean 接受了这条指令，还剩 ${remaining} 个目标。`,`Step accepted. Remaining goals · ${remaining}.`)
+      : t('这次尝试完成了当前目标。','This step closed the current goal.');
+    const where = continuation
+      ? t('点「复制这次写法」，把指令贴在上一条已通过的指令下一行','Select Copy step and paste it on the next line')
+      : t('点「复制这次写法」，用它替换编辑器里的报错指令','Select Copy step and replace the failing line in the editor');
+    nextStep = where + (remaining ? t('，再处理下一个目标。',', then work on the next goal.') : t('，再看 Lean 是否通过了整条证明。',', then check the whole proof with Lean.'));
+  } else if (outcome === 'accepted') {
+    message = remaining ? t('Lean 接受了这一步，目标和假设保持原样。','Step accepted. The goals and hypotheses are unchanged.') : t('Lean 接受了这一步。','Step accepted.');
+    nextStep = remaining ? t('对照当前提示，只调整一个参数、方向或前提后再试。','Change one argument, direction or premise and try again.') : t('回到报错处查看整条证明的状态。','Check the proof in the editor.');
+  } else if (outcome === 'rejected' && snapshot) {
+    message = t('这一步还没通过。','Lean rejected this step.');
+    nextStep = retryCue(snapshot, trial.code, lesson);
+  } else if (outcome === 'timeout') {
+    message = t('这次 Lean 检查超时。','The Lean check timed out.');
+    nextStep = t('把尝试缩短为一个操作后再试。','Try a single operation.');
+  }
+  return {...trial, message, nextStep};
+}
 
 interface Session {
   id: string; uri: string; source: string; version: number; position: vscode.Position;
@@ -41,8 +73,8 @@ interface Session {
   modelSuggestion?: HintViewModel['modelSuggestion'];
   storyRequest?: HintViewModel['storyRequest'];
   comparison?: HintViewModel['comparison'];
-  trial?: HintViewModel['trial'];
-  previousTrial?: HintViewModel['previousTrial'];
+  trial?: CheckedStep | {status:'running';code:string};
+  previousTrial?: CheckedStep;
 }
 let flushOnDeactivate: (() => Promise<void>) | undefined;
 function settings(uri?: vscode.Uri): CoachSettings {
@@ -82,6 +114,9 @@ function failureMessage(error: unknown): string {
 
 export async function activate(context: vscode.ExtensionContext): Promise<{ analyzeAt(uri: vscode.Uri, position: vscode.Position): Promise<void>; getView(): HintViewModel | undefined }> {
   const output = vscode.window.createOutputChannel('Lean Coach');
+  const languageSetting = () => vscode.workspace.getConfiguration('leanCoach').get<LanguageSetting>('language', 'auto');
+  const resolvedLanguage = () => resolveLanguage(languageSetting(), vscode.env.language);
+  setLanguage(resolvedLanguage());
   const runners = new Map<string, ExperimentRunner>();
   const logger = new LocalLogger((context.storageUri ?? context.globalStorageUri).fsPath);
   const rules: Rule[] = await loadRules(path.join(context.extensionPath, 'rules'));
@@ -99,12 +134,36 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   context.subscriptions.push(mine);
   let mode: CoachMode = context.globalState?.get<CoachMode>('coachMode') === 'engineer' ? 'engineer' : 'debug';
   const sidebar = new Sidebar(context, { mode:()=>mode, memory:mine.memory, review:entry=>mine.open(entry), explain });
+  function refreshLanguage() {
+    const next = resolvedLanguage();
+    if (next === locale()) return;
+    setLanguage(next);
+    sidebar.refreshLanguage();
+    mine.refreshLanguage();
+    if (session) {
+      // Never resubmit a prompt or restart Lean when switching display language.
+      clearModel(session);
+      refreshView(session);
+    }
+  }
+  async function switchLanguage(choice?: LanguageSetting) {
+    if (choice === undefined) {
+      const labels = { auto: t('跟随 VS Code', 'Match VS Code'), 'zh-CN': '简体中文', en: 'English' };
+      const picked = await vscode.window.showQuickPick(languages.map(value => ({
+        label: labels[value], value, description: value === languageSetting() ? t('当前','Current') : ''
+      })), { title: t('Lean Coach · 切换语言', 'Lean Coach · Switch Language') });
+      choice = picked?.value;
+    }
+    if (!choice || !languages.includes(choice)) return;
+    await vscode.workspace.getConfiguration('leanCoach').update('language', choice, vscode.ConfigurationTarget.Global);
+    refreshLanguage();
+  }
   async function switchMode(choice?: CoachMode): Promise<void> {
     if (!choice) {
       const picked = await vscode.window.showQuickPick([
-        { label: 'Debug 模式', description: '看报错和可行的改法', value: 'debug' },
-        { label: '工程师模式', description: '对照候选实验和剩余目标', value: 'engineer' }
-      ] as const, { placeHolder: '选择 Lean Coach 模式' });
+        { label: t('Debug 模式','Debug mode'), description: t('看报错和可行的改法','See the error and suggested fixes'), value: 'debug' },
+        { label: t('工程师模式','Engineer mode'), description: t('对照候选实验和剩余目标','Compare checks, timings and remaining goals'), value: 'engineer' }
+      ] as const, { placeHolder: t('选择 Lean Coach 模式','Choose a Lean Coach mode') });
       choice = picked?.value;
     }
     if (!choice || !['debug','engineer'].includes(choice)) return;
@@ -145,10 +204,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         } else refreshView(s);
       }
       void vscode.window.showInformationMessage(await readModelSettings(context.secrets)
-        ? '已启用 AI 辅助。在 Debug 中点击「请 AI 解释」时发送。'
-        : '已切换到本地教学。模型设置已保留，Coach 不再发起模型请求。');
+        ? t('已启用 AI 辅助。在 Debug 中点击「请 AI 解释」时发送。','AI assistance is on. Select Ask AI to explain in Debug to send a request.')
+        : t('已切换到本地教学。模型设置已保留，Coach 不再发起模型请求。','Local mode is on. Model settings are saved and requests are disabled.'));
     })().catch(() => {
-      void vscode.window.showErrorMessage('无法保存模型设置，请检查 VS Code 的密钥存储后重试。');
+      void vscode.window.showErrorMessage(t('无法保存模型设置，请检查 VS Code 的密钥存储后重试。','Could not save model settings. Check VS Code Secret Storage and try again.'));
     }).finally(() => { editingSettings = undefined; });
     return editingSettings;
   }
@@ -176,7 +235,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     try {
       const profile = await readModelSettings(context.secrets);
       if (request.signal.aborted) return;
-      if (!profile) throw new Error('请在「设置」里启用 AI 辅助。首次使用时需要填写 API 端点和模型名称。');
+      if (!profile) throw new Error(t('请在「设置」里启用 AI 辅助。首次使用时需要填写 API 端点和模型名称。','Enable AI assistance in Settings. Enter your API endpoint and model name first.'));
       if (kind === 'story' && exercise) {
         const story = await requestEverydayStory(profile, exercise.story, request.signal, s.diagnosis?.inputIssue === 'implication_converse');
         if (!request.signal.aborted) s.storyRequest = { status: 'ready', story, id: randomUUID() };
@@ -190,7 +249,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       }
     } catch (error) {
       if (!request.signal.aborted) {
-        const text = error instanceof Error ? error.message : '获取模型建议失败，请检查设置后重试。';
+        const text = error instanceof Error ? error.message : t('获取模型建议失败，请检查设置后重试。','Could not get an AI suggestion. Check your settings and try again.');
         if (kind === 'story') s.storyRequest = { status: 'error', text };
         else s.modelSuggestion = { status: 'error', text };
       }
@@ -216,7 +275,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       const profile = await readModelSettings(context.secrets);
       if (!isCurrent()) return;
       if (!profile) {
-        s.guidanceRequest = manual ? { status: 'error', text: '请在「设置」里启用 AI 辅助。首次使用时需要填写 API 端点和模型名称。' } : undefined;
+        s.guidanceRequest = manual ? { status: 'error', text: t('请在「设置」里启用 AI 辅助。首次使用时需要填写 API 端点和模型名称。','Enable AI assistance in Settings. Enter your API endpoint and model name first.') } : undefined;
         return;
       }
       render(base);
@@ -226,7 +285,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       s.guidanceRequest = undefined;
     } catch (error) {
       if (isCurrent()) s.guidanceRequest = { status: 'error',
-        text: error instanceof Error ? error.message : '模型讲解暂时不可用。可以先按下面的步骤检查。' };
+        text: error instanceof Error ? error.message : t('模型讲解暂时不可用。可以先按下面的步骤检查。','AI explanations are unavailable. Try the local steps below.') };
     } finally {
       if (s.modelRequest === request) {
         s.modelRequest = undefined;
@@ -267,34 +326,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       const hasGoals = result.remainingGoals.length > 0;
       const accepted = result.status === 'accepted';
       const canCopy = accepted && (result.closed || (hasGoals && result.changed));
-      let message = '暂时无法检查这次尝试。';
-      let nextStep = '可以再检查一次，或回到报错处用编辑器里的 Lean 检查。';
-      if (canCopy) {
-        message = hasGoals ? `Lean 接受了这条指令，还剩 ${result.remainingGoals.length} 个目标。` : '这次尝试完成了当前目标。';
-        const where = snapshot.facts.stateSelection === 'after-unsolved'
-          ? '点「复制这次写法」，把指令贴在上一条已通过的指令下一行' : '点「复制这次写法」，用它替换编辑器里的报错指令';
-        nextStep = hasGoals
-          ? `${where}，再处理下一个目标。`
-          : `${where}，再看 Lean 是否通过了整条证明。`;
-      } else if (accepted) {
-        message = hasGoals ? 'Lean 接受了这一步，目标和假设保持原样。' : 'Lean 接受了这一步。';
-        nextStep = hasGoals ? '对照当前提示，只调整一个参数、方向或前提后再试。' : '回到报错处查看整条证明的状态。';
-      } else if (result.status === 'rejected') {
-        message = '这一步还没通过。';
-        nextStep = retryCue(snapshot, code, view.lesson);
-      } else if (result.status === 'timeout') {
-        message = '这次 Lean 检查超时。';
-        nextStep = '把尝试缩短为一个操作后再试。';
-      }
       s.trial = {
-        id: randomUUID(), code, status: 'done', message, nextStep, canCopy,
+        id: randomUUID(), code, status: 'done', outcome: result.status, canCopy,
+        continuation: snapshot.facts.stateSelection === 'after-unsolved',
         diagnostic: result.status === 'rejected' ? result.message?.slice(0, 3000) : undefined,
         comparison: accepted && (result.closed || hasGoals) ? { before: snapshot.goals, after: result.remainingGoals } : undefined,
       };
     } catch {
       if (!current(s, signal)) return;
-      s.trial = { id: randomUUID(), code, status: 'done', message: '暂时无法检查这次尝试。',
-        nextStep: '回到报错处用编辑器里的 Lean 检查。', canCopy: false };
+      s.trial = { id: randomUUID(), code, status: 'done', outcome:'error', continuation:false, canCopy:false };
     }
     refreshView(s);
   }
@@ -306,9 +346,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     if (trial?.status !== 'done' || !trial.canCopy) return;
     try {
       await vscode.env.clipboard.writeText(trial.code);
-      void vscode.window.showInformationMessage('已复制你的写法。');
+      void vscode.window.showInformationMessage(t('已复制你的写法。','Step copied.'));
     } catch {
-      void vscode.window.showInformationMessage('无法访问剪贴板。你可以选中面板中的写法手动复制。');
+      void vscode.window.showInformationMessage(t('无法访问剪贴板。你可以选中面板中的写法手动复制。','Clipboard unavailable. Select the step and copy it manually.'));
     }
   }
 
@@ -327,14 +367,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     const fix = applicable(s);
     const doc = vscode.workspace.textDocuments.find(d=>d.uri.toString()===s.uri);
     if (!fix || !doc || doc.version !== version || doc.getText() !== s.source) {
-      void vscode.window.showWarningMessage('代码已变化，请重新分析。'); return;
+      void vscode.window.showWarningMessage(t('代码已变化，请重新分析。','The code changed. Run the diagnosis again.')); return;
     }
     const {start,end} = fix.range;
     const edit = new vscode.WorkspaceEdit();
     edit.replace(doc.uri, new vscode.Range(start.line,start.character,end.line,end.character),fix.code);
     const done = await vscode.workspace.applyEdit(edit).then(ok=>ok,()=>false);
     if (!done) {
-      void vscode.window.showWarningMessage('未能写入编辑器，请检查文件是否可编辑。');
+      void vscode.window.showWarningMessage(t('未能写入编辑器，请检查文件是否可编辑。','Could not apply the edit. Check that the file is writable.'));
       refreshView(s);
     }
   }
@@ -364,8 +404,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         && s.snapshot.facts.directTermProof !== true ? s.version : undefined,
       trialAfter: view.status === 'hint' && s.snapshot?.facts.stateSelection === 'after-unsolved'
         && s.tacticRange ? s.tacticRange.end.line + 1 : undefined,
-      trial: view.status === 'hint' ? s.trial : undefined,
-      previousTrial: view.status === 'hint' ? s.previousTrial : undefined,
+      trial: view.status !== 'hint' ? undefined : s.trial?.status === 'done' ? displayStep(s.trial, s.snapshot, view.lesson) : s.trial,
+      previousTrial: view.status === 'hint' && s.previousTrial ? displayStep(s.previousTrial, s.snapshot, view.lesson) : undefined,
       canRetry: ['error', 'unknown', 'cancelled'].includes(view.status),
       history: view.status === 'hint' ? s.history.filter(h => h.layer !== view.layer) : view.status === 'analyzing' ? s.history : undefined,
       notice: view.notice ?? (view.status === 'analyzing' && s.history.length ? '正在复查当前代码。' : s.notice)
@@ -374,6 +414,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     if (!panel) panel = new CoachPanel(context, {
       mine: () => mine.open(), applyRepair, search,
       switchMode: () => { void switchMode(); },
+      language: () => { void switchLanguage(); },
       settings: () => { void configureModel(); }, askModel: () => { void askModel(); }, cancelModel,
       requestGuidance: () => { if (session && lastView?.canRequestGuidance && lastView.guidanceRequest?.status !== 'loading') {
         void requestGuidance(session, lastView, true);
@@ -565,8 +606,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   async function explain(uri?: vscode.Uri, position?: vscode.Position): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     uri ??= editor?.document.uri; position ??= editor?.selection.active;
-    if (!uri || !position) { void vscode.window.showInformationMessage('请先打开一个有报错的 Lean 文件。'); return; }
-    if (uri.scheme !== 'file') { void vscode.window.showInformationMessage('Lean Coach 需要本地 Lean 项目中的 .lean 文件。'); return; }
+    if (!uri || !position) { void vscode.window.showInformationMessage(t('请先打开一个有报错的 Lean 文件。','Open a Lean file with an error first.')); return; }
+    if (uri.scheme !== 'file') { void vscode.window.showInformationMessage(t('Lean Coach 需要本地 Lean 项目中的 .lean 文件。','Open a .lean file in a local Lean project.')); return; }
     finish('replaced', false);
     // Establish ownership before opening the document: a slow earlier open must
     // not replace a newer request or resurrect an analysis the student cancelled.
@@ -611,7 +652,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         selection: new vscode.Range(pos, pos), preserveFocus: false, preview: false });
     } catch (error) {
       output.appendLine(`定位源文件失败：${String(error)}`);
-      if (session === s) void vscode.window.showInformationMessage('无法打开原来的 Lean 文件，请在文件移动后从新的位置重新打开 Coach。');
+      if (session === s) void vscode.window.showInformationMessage(t('无法打开原来的 Lean 文件，请在文件移动后从新的位置重新打开 Coach。','Cannot open the original file. Open Coach at its new location.'));
     }
   }
   async function advance(): Promise<void> {
@@ -670,6 +711,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     vscode.commands.registerCommand('leanCoach.mine', () => mine.open()),
     vscode.commands.registerCommand('leanCoach.applyRepair', applyRepair),
     vscode.commands.registerCommand('leanCoach.switchMode', switchMode),
+    vscode.commands.registerCommand('leanCoach.language', switchLanguage),
     vscode.commands.registerCommand('leanCoach.explain', explain),
     vscode.commands.registerCommand('leanCoach.settings', configureModel),
     vscode.commands.registerCommand('leanCoach.askModel', () => askModel()),
@@ -684,7 +726,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       try { await access(logger.file); } catch { await writeFile(logger.file, ''); }
       await vscode.window.showTextDocument(vscode.Uri.file(logger.file), { preview: false });
     }),
-    vscode.commands.registerCommand('leanCoach.clearLogs', async () => { await logger.clear(); void vscode.window.showInformationMessage('Lean Coach 的本地日志已清理。'); }),
+    vscode.commands.registerCommand('leanCoach.clearLogs', async () => { await logger.clear(); void vscode.window.showInformationMessage(t('Lean Coach 的本地日志已清理。','Lean Coach local logs cleared.')); }),
     vscode.workspace.onDidChangeTextDocument(event => {
       const s = session; if (!s || event.document.uri.toString() !== s.uri || event.contentChanges.length === 0) return;
       if (s.finished || s.snapshot?.facts.editorOnly) { finish('replaced'); return; }
@@ -707,7 +749,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     }),
     vscode.workspace.onDidCloseTextDocument(doc => { if (session?.uri === doc.uri.toString()) finish('closed'); }),
     vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('leanCoach') || event.affectsConfiguration('lean4')) { finish('replaced'); for (const r of runners.values()) r.dispose(); runners.clear(); clearHintValidationCache(); }
+      if (event.affectsConfiguration('leanCoach.language')) refreshLanguage();
+      if (event.affectsConfiguration('lean4') || ['maxCandidates','candidateTimeoutMs','initializationTimeoutMs','editDebounceMs','logging'].some(k=>event.affectsConfiguration('leanCoach.'+k))) {
+        finish('replaced'); for (const r of runners.values()) r.dispose(); runners.clear(); clearHintValidationCache();
+      }
     }),
     { dispose() { finish('closed', false); clearTimeout(debounce); panel?.dispose(); for (const r of runners.values()) r.dispose(); } }
   );
@@ -738,7 +783,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       });
     } catch (error) {
       output.appendLine(`打开入门练习失败：${String(error)}`);
-      void vscode.window.showWarningMessage('无法打开入门练习。可重新运行 npm start。');
+      void vscode.window.showWarningMessage(t('无法打开入门练习。可重新运行 npm start。','Could not open the exercise. Run npm start again.'));
     }
   }
   return { analyzeAt: explain, getView: () => lastView };

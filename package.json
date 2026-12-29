@@ -1,8 +1,8 @@
 {
   "name": "lean-coach",
-  "displayName": "Lean Coach · Lean 卡壳教练",
-  "description": "用本机 Lean 定位报错、验证改法，在思维导图里回看常见问题。",
-  "version": "0.7.3",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.8.0",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {
@@ -36,7 +36,7 @@
     "commands": [
       {
         "command": "leanCoach.open",
-        "title": "Lean Coach：打开侧栏",
+        "title": "%leanCoach.open%",
         "shortTitle": "Coach",
         "icon": {
           "light": "assets/coach.svg",
@@ -45,58 +45,78 @@
       },
       {
         "command": "leanCoach.search",
-        "title": "Lean Coach：查引理"
+        "title": "%leanCoach.search%"
       },
       {
         "command": "leanCoach.history",
-        "title": "Lean Coach：历史诊断"
+        "title": "%leanCoach.history%"
       },
       {
         "command": "leanCoach.mine",
-        "title": "Lean Coach：我的学习记忆"
+        "title": "%leanCoach.mine%"
       },
       {
         "command": "leanCoach.switchMode",
-        "title": "Lean Coach：切换模式"
+        "title": "%leanCoach.switchMode%"
       },
       {
         "command": "leanCoach.explain",
-        "title": "Lean Coach：诊断报错"
+        "title": "%leanCoach.explain%"
       },
       {
         "command": "leanCoach.settings",
-        "title": "Lean Coach：设置"
+        "title": "%leanCoach.settings%"
       },
       {
         "command": "leanCoach.cancel",
-        "title": "Lean Coach：取消分析"
+        "title": "%leanCoach.cancel%"
       },
       {
         "command": "leanCoach.retry",
-        "title": "Lean Coach：重新分析"
+        "title": "%leanCoach.retry%"
       },
       {
         "command": "leanCoach.revealSource",
-        "title": "Lean Coach：回到代码"
+        "title": "%leanCoach.revealSource%"
       },
       {
         "command": "leanCoach.showLogs",
-        "title": "Lean Coach：查看本地日志"
+        "title": "%leanCoach.showLogs%"
       },
       {
         "command": "leanCoach.clearLogs",
-        "title": "Lean Coach：清理本地日志"
+        "title": "%leanCoach.clearLogs%"
+      },
+      {
+        "command": "leanCoach.language",
+        "title": "%leanCoach.language%"
       }
     ],
     "configuration": {
       "title": "Lean Coach",
       "properties": {
+        "leanCoach.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "zh-CN",
+            "en"
+          ],
+          "default": "auto",
+          "scope": "application",
+          "enumDescriptions": [
+            "%language.auto%",
+            "简体中文",
+            "English"
+          ],
+          "description": "%language.description%"
+        },
         "leanCoach.maxCandidates": {
           "type": "integer",
           "default": 8,
           "minimum": 1,
           "maximum": 24,
-          "description": "一次分析允许的候选实验数。"
+          "description": "%leanCoach.maxCandidates%"
         },
         "leanCoach.candidateTimeoutMs": {
           "type": "integer",
@@ -119,7 +139,7 @@
         "leanCoach.logging.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "仅在本机记录提示层数、耗时和结果，不记录源码。"
+          "description": "%leanCoach.logging.enabled%"
         }
       }
     },

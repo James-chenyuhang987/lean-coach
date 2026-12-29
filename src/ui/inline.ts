@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
+import { t } from '../i18n';
 
-export const inspectTitle = 'Lean Coach：诊断报错';
+export const inspectTitle = () => t('Lean Coach：诊断报错','Lean Coach: Diagnose Error');
 export const inlineIcon = '✦';
 
 const isSummary = (d: vscode.Diagnostic) => /^unsolved goals?\b/i.test(d.message.trimStart());
@@ -60,8 +61,8 @@ export function registerInlineErrors(context: vscode.ExtensionContext) {
           const position = document.lineAt(error.range.start.line).range.end;
           if (!range.contains(position)) return [];
           const label = new vscode.InlayHintLabelPart(inlineIcon);
-          label.tooltip = inspectTitle;
-          label.command = { title: inspectTitle, command: 'leanCoach.inspectError',
+          label.tooltip = inspectTitle();
+          label.command = { title: inspectTitle(), command: 'leanCoach.inspectError',
             arguments: [error, document.version, document.uri.toString()] };
           const hint = new vscode.InlayHint(position,[label]);
           hint.paddingLeft = true;
@@ -70,4 +71,5 @@ export function registerInlineErrors(context: vscode.ExtensionContext) {
       }
     })
   );
+  return () => changed.fire();
 }

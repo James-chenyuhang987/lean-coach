@@ -1,6 +1,8 @@
 import { variantFor, type Variant } from './drills';
 import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
 import { guidance, milIssue, type MilIssue } from './mil';
+import { diagnoses, variants } from './english';
+import { english, t } from '../i18n';
 
 function labels(index: 0 | 1) {
   return Object.fromEntries(Object.entries(guidance).map(([id, texts]) => [id, texts[index]])) as Record<MilIssue,string>;
@@ -22,8 +24,10 @@ const variantLabels: Record<Variant,string> = {
   buildPair:'构造合取', buildIff:'证明双向等价', everyIndex:'大交集的任意下标', range:'值域中的原像',
 };
 export function issueLabel({issue,variant}: Pick<Entry,'issue'|'variant'>) {
+  if (english()) return (variant && variants[variant] || diagnoses[issue])?.[0] ?? diagnoses.other[0];
   return variant ? variantLabels[variant] ?? errors[issue] : errors[issue];
 }
+export function topicLabel(topic: Topic) { return topic === '其他' ? t(topic,'Other') : topic; }
 export const defaults = { enabled:true, plain:true, visual:true, recall:true, reveal:true };
 export type Preferences = typeof defaults;
 export interface Memory { rows: Entry[]; prefs: Preferences }
@@ -74,7 +78,12 @@ export function debugInfo(s: AnalysisSnapshot, d: Diagnosis | undefined, memory:
   const prefs = memory.prefs;
   const variant = variantFor(issue,s.facts);
   const prior = prefs.recall && prefs.enabled ? recent(memory.rows).filter(r => r !== entry && r.issue === issue && r.variant === variant) : [];
-  const recall = prior.length && issue !== 'other' ? `近 30 天还遇到过 ${prior.length} 次「${issueLabel({issue,variant})}」，其中 ${prior.filter(r=>r.fixed).length} 次已确认修复。` : undefined;
+  const fixed = prior.filter(r=>r.fixed).length;
+  const label = issueLabel({issue,variant});
+  const recall = prior.length && issue !== 'other' ? t(
+    `近 30 天还遇到过 ${prior.length} 次「${label}」，其中 ${fixed} 次已确认修复。`,
+    `${label} in the last 30 days · ${prior.length} previous, ${fixed} confirmed fixed.`
+  ) : undefined;
   if (recall) {
     const coaching = prior.at(-1)?.fixed ? 'revisit' : prior.length>=2 ? 'stuck' : 'repeat';
     // No individual exercise or past source is sent to the model.
@@ -117,13 +126,21 @@ function describe(s: AnalysisSnapshot, d: Diagnosis | undefined, prefs:Preferenc
   if (issue === 'iff' && f.goalHead !== 'Iff') copy.iff = '核对已有条件在等价式的哪一侧。从左推右用 mp，从右推左用 mpr。';
   if (issue === 'pair' && f.goalHead !== 'And') copy.pair = '已有的合取包含两份证据。用 .1 取左边，用 .2 取右边。';
   if (issue === 'order' && f.goalLastForm === 'HPow.hPow') copy.order = '先检查右侧的幂次。如果它是实数的平方，就可以直接用平方非负。';
-  const info: DebugInfo = { issue, variant, coaching, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : d?.rule?.diagnosis || s.diagnostic.message.split('\n')[0], prefs, recall };
-  if (f.stateSelection === 'after-unsolved' && goal) {
-    info.title = '继续证明剩余目标';
-    if (prefs.plain && issue !== 'pending') info.why = '保留上一步。' + info.why;
+  if (english()) {
+    copy[issue] = variant ? variants[variant][1] : diagnoses[issue][1];
+    if (issue === 'member' && f.goalPenultimateForm === 'Union.union') copy.member = 'A union only needs one side. Which set does your hypothesis cover?';
+    if (issue === 'iff' && !variant) copy.iff = 'Check which side you already have. Use mp from left to right and mpr from right to left.';
+    if (issue === 'pair' && !variant) copy.pair = 'Use .1 for the left part of a conjunction or .2 for the right part.';
+    if (issue === 'order' && f.goalLastForm === 'HPow.hPow') copy.order = 'Check the exponent on the right. The square of a real number is nonnegative.';
   }
-  if (prefs.visual && pattern && target) info.compare = ['要找',pattern,f.rwLocation === 'hypothesis' ? String(f.rwHypothesis) : '当前目标',target];
-  else if (prefs.visual && actual && goal && f.stateSelection !== 'after-unsolved') info.compare = ['实际给出',actual,'需要',goal.type];
+  const technical = (!english() && d?.rule?.diagnosis) || s.diagnostic.message.split('\n')[0];
+  const info: DebugInfo = { issue, variant, coaching, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : technical || copy[issue], prefs, recall };
+  if (f.stateSelection === 'after-unsolved' && goal) {
+    info.title = t('继续证明剩余目标','Continue with the remaining goals');
+    if (prefs.plain && issue !== 'pending') info.why = t('保留上一步。','Keep the previous step. ') + info.why;
+  }
+  if (prefs.visual && pattern && target) info.compare = [t('要找','Pattern'),pattern,f.rwLocation === 'hypothesis' ? String(f.rwHypothesis) : t('当前目标','Goal'),target];
+  else if (prefs.visual && actual && goal && f.stateSelection !== 'after-unsolved') info.compare = [t('实际给出','Given'),actual,t('需要','Expected'),goal.type];
   return info;
 }
 

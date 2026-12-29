@@ -96,6 +96,8 @@ pre { max-width:100%; padding:8px 10px; border-radius:2px; background:var(--code
 .down { width:13px; height:13px }
 .header-nav { display:flex; align-items:center; gap:2px }
 .header-nav button { padding:4px }
+#language { font-size:.9em; color:var(--muted); min-width:26px }
+@media(max-width:385px) { html[lang=en] #mine span { display:none } }
 .location { margin:10px var(--space) 0; gap:4px 10px; font-size:.93em; color:var(--muted) }
 .source,button.source.quiet { display:flex; align-items:baseline; gap:6px; padding:0; min-height:0; color:inherit; text-align:left; min-width:0; line-height:1.6 }
 .source .file { align-self:flex-start; margin-top:2px; width:14px; height:14px }
@@ -290,7 +292,9 @@ details[open] { padding-bottom:8px }
   .header-row,.brand { gap:3px }
   .header-nav { gap:0 }
   #switchMode { padding-inline:3px }
-  #mine .icon { display:none }
+  #mine span { display:none }
+  .header-nav button { padding:3px }
 }
+@media(max-width:280px) { .header-row .logo { display:none } }
 @media(pointer:coarse) { button,summary,.header-nav button,button.source.quiet { min-height:44px } }
 `;

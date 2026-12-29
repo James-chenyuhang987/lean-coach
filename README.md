@@ -1,5 +1,25 @@
 # Lean Coach · Debug
 
+**English / 简体中文**　Lean Coach 默认跟随 VS Code。点击诊断面板右上角的 **EN**，选择 **English**。点 **中** 可切回简体中文。也可以在侧栏展开 **设置**，选择 **切换语言**。切换后保留试写和学习记忆，代码和 Lean 原始报错保持原样。
+
+## English quick start
+
+1. Open a trusted local Lake project with the Lean 4 extension, the project's Lean toolchain and its dependencies installed.
+2. Hold **Cmd** on macOS or **Ctrl** on Windows and Linux and click **✦** at the end of an error line. You can also use **Quick Fix → Lean Coach: Diagnose Error**.
+3. Open **Why did this fail?** for a local explanation. When Lean verifies a fix, review the change and select **Apply fix** if available. Use **Find a lemma** to search by name or purpose, such as `commutative addition`.
+4. **Ask AI to explain** is optional. Only an explicit request sends nearby code, the goal and the error to your configured model. Depending on your preferences, it may also include a suggested fix and counts of similar errors.
+
+To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: Switch Language**. Set `leanCoach.language` to `en`, `zh-CN` or `auto` (default). Command Palette titles follow the VS Code display language.
+
+<details>
+<summary>English Debug panel</summary>
+
+![A rewrite checked by Lean](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Debug-English.png)
+
+</details>
+
+## 打开诊断面板
+
 按住 **⌘**（Windows / Linux 用 **Ctrl**）点击报错行末的 **✦**，打开 Lean Coach。输入时图标会暂时收起，同一行只显示一次。
 
 如果关闭了 VS Code 的内嵌提示，把光标放在红线上，按 **⌘.**（Windows / Linux 用 **Ctrl+.**），选 **Lean Coach：诊断报错**。
@@ -33,7 +53,7 @@ example (a : Nat) : a + 0 = a := by
 
 ## 查引理和看目标
 
-- 在侧栏或命令面板选择 **查引理**，输入「加法交换律」「平方非负」或引理名。中文搜索覆盖内置常用条目。没有打开诊断时可查用途，具体类型以项目为准。
+- 在侧栏或命令面板选择 **查引理**，输入「加法交换律」、`square nonnegative` 或引理名。中英文都能搜索内置常用条目。没有打开诊断时可查用途，具体类型以项目为准。
 - 在有 **试一步** 的诊断面板点击 **查引理**，结果还会考虑当前目标、局部条件和已经读取的引理。可输入索引以外的完整名称。选中后先查真实类型，再选一条指令交给本机 Lean。只在内存中尝试。
 - 在推荐改法或通过的试写下展开 **目标变化图**，查看本次检查前后的目标、分支和新增条件。在「我的」关闭「优先显示对照」可隐藏图示。
 - **工程师模式** 可按耗时查看本次候选实验。这里统计候选检查，不含项目启动、引入 Mathlib 或完整文件编译。超时和异常单独列出。
