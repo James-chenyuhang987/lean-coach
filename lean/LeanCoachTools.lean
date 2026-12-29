@@ -16,6 +16,17 @@ structure NameParams extends PositionParams where
   name : String
   deriving FromJson, ToJson
 
+structure ReadingNamesParams extends PositionParams where
+  names : Array String
+  deriving FromJson, ToJson
+
+structure ReadingTrialParams extends PositionParams where
+  action : String
+  name : String
+  args : Array String
+  target : String
+  deriving FromJson, ToJson
+
 private def obj (xs : List (String × Json)) : Json := Json.mkObj xs
 private def str (s : String) : Json := toJson s
 private def pretty (e : Expr) : MetaM String := return (← ppExpr e).pretty
@@ -45,11 +56,16 @@ private def isWrapper (stx : Syntax) : Bool :=
   stx.isOfKind nullKind || k.endsWith "tacticSeq" || k.endsWith "tacticSeq1Indented" ||
     k.endsWith "tacticSeqBracketed" || k.endsWith "byTactic"
 
-private def tacticAt (tree : InfoTree) (pos : String.Pos.Raw) : Option (ContextInfo × TacticInfo) :=
+private def originalSyntax (stx : Syntax) : Bool :=
+  match stx.getHeadInfo with
+  | .original .. => true
+  | _ => false
+
+private def tacticAt (tree : InfoTree) (pos : String.Pos.Raw) (originalOnly := false) : Option (ContextInfo × TacticInfo) :=
   tree.foldInfo (fun ci info best =>
     match info with
     | .ofTacticInfo ti =>
-      if contains ti.stx pos && !isWrapper ti.stx then
+      if contains ti.stx pos && !isWrapper ti.stx && (!originalOnly || originalSyntax ti.stx) then
         match best with
         | none => some (ci, ti)
         | some (_, old) =>
@@ -237,7 +253,7 @@ private def hasSorryDependency (e : Expr) : MetaM Bool := do
     if (← collectAxioms n).contains ``sorryAx then return true
   return false
 
-private def lemmaJson (name : String) (e : Expr) (isLocal : Bool) : MetaM Json := do
+private def lemmaJson (name : String) (e : Expr) (isLocal : Bool) (unsafeLocal := false) : MetaM Json := do
   let type ← inferType e
   let typeText ← pretty type
   forallTelescope type fun xs conclusion => do
@@ -248,7 +264,7 @@ private def lemmaJson (name : String) (e : Expr) (isLocal : Bool) : MetaM Json :
       return obj [("name", str d.userName.toString), ("kind", str kind), ("type", str (← pretty d.type))]
     let mut fields := [("name", str name), ("type", str typeText), ("binders", toJson bs),
       ("conclusion", str (← pretty conclusion)), ("local", toJson isLocal),
-      ("hasSorry", toJson (← hasSorryDependency e))]
+      ("hasSorry", toJson (unsafeLocal || (← hasSorryDependency e)))]
     if conclusion.isAppOfArity ``Eq 3 || conclusion.isAppOfArity ``Iff 2 then
       let args := conclusion.getAppArgs
       fields := fields ++ [("lhs", str (← pretty args[args.size - 2]!)),
@@ -935,15 +951,130 @@ def snapshot (p : PositionParams) : RequestM (RequestTask Json) := do
     | none => return Json.null
     | some (cmd, tree) => do snapshotCore doc.meta.text cmd tree pos (← doc.diagnosticsRef.get)
 
+/- Reading follows the cursor, even in a correct file. Do not select a nearby
+   diagnostic, run candidates, or interpret a recovery term as a proof. -/
+private def readingCore (fm : FileMap) (cmd : Syntax) (tree : InfoTree)
+    (pos : String.Pos.Raw) (diagnostics : Array Widget.InteractiveDiagnostic) : IO Json := do
+  let term := tree.foldInfo (fun ci info best =>
+    match info with
+    | .ofTermInfo ti =>
+      if contains ti.stx pos && originalSyntax ti.stx && !ti.stx.isOfKind ``Parser.Term.byTactic then
+        match best with
+        | none => some (ci, ti)
+        | some (_, old) => if spanSize ti.stx < spanSize old.stx then some (ci, ti) else best
+      else best
+    | _ => best) none
+  let mut facts := []
+  if let some (ci, ti) := term then
+    let text := sourceText fm ti.stx
+    if !text.isEmpty && text.length ≤ 120 then
+      facts ← ci.runMetaM ti.lctx do
+        try
+          let ty ← instantiateMVars (← inferType ti.expr)
+          if ty.hasExprMVar || ti.expr.hasSorry then return []
+          return [("readingTerm", str text), ("readingType", str (← pretty ty))]
+        catch _ => return []
+  let mut fields := [("lemmas", toJson (#[] : Array Json))]
+  if let some r := cmd.getRange? then fields := fields ++ [("declarationRange", toJson (r.toLspRange fm))]
+  -- Several generated steps may carry the same range as the original
+  -- command, e.g. the trailing rotate_right in the expansion of have.
+  let some (ci, ti) := tacticAt tree pos true
+    | return obj (fields ++ [("goals", toJson (#[] : Array Json)), ("tactic", str ""), ("facts", obj facts)])
+  let before ← ({ci with mctx := ti.mctxBefore}).runMetaM {} (goalsJson ti.goalsBefore)
+  fields := fields ++ [("goals", before), ("tactic", str (sourceText fm ti.stx))]
+  if let some r := ti.stx.getRange? then fields := fields ++ [("tacticRange", toJson (r.toLspRange fm))]
+  let failed := diagnostics.any fun d => d.severity? == some Lsp.DiagnosticSeverity.error &&
+    contains ti.stx (fm.lspPosToUtf8Pos d.range.start)
+  if failed then
+    facts := ("readingError", toJson true) :: facts
+  else
+    let after ← ({ci with mctx := ti.mctxAfter}).runMetaM {} do
+      for g in ti.goalsBefore do
+        if (← instantiateMVars (mkMVar g)).hasSorry then return none
+      let unresolved ← ti.goalsAfter.filterM fun (g : MVarId) => return !(← g.isAssigned)
+      return some (← goalsJson unresolved)
+    if let some gs := after then fields := fields ++ [("goalsAfter", gs)]
+  return obj (fields ++ [("facts", obj facts)])
+
+private def withReadingTree (position : Lsp.Position)
+    (f : FileMap → Syntax → InfoTree → String.Pos.Raw → Array Widget.InteractiveDiagnostic → IO Json) :
+    RequestM (RequestTask Json) := do
+  let doc ← RequestM.readDoc
+  let pos := doc.meta.text.lspPosToUtf8Pos position
+  RequestM.mapTaskCostly (fullCommandAt doc pos) fun
+    | none => return Json.null
+    | some (cmd, tree) => do f doc.meta.text cmd tree pos (← doc.diagnosticsRef.get)
+
+@[server_rpc_method]
+def readStep (p : PositionParams) : RequestM (RequestTask Json) :=
+  withReadingTree p.pos readingCore
+
+-- A local proof introduced by "have" is stored as a free variable, even
+-- when its value was sorry. Track the corresponding earlier assignments
+-- by local identity so shadowing or an unrelated later sorry is harmless.
+private def admittedLocals (tree : InfoTree) (pos : String.Pos.Raw) : MetaM (Array FVarId) := do
+  let context ← getLCtx
+  let earlier := tree.foldInfo (fun _ info steps => match info with
+    | .ofTacticInfo ti =>
+      if originalSyntax ti.stx && !isWrapper ti.stx && ti.stx.getTailPos?.any (· ≤ pos) then
+        steps.push ti
+      else steps
+    | _ => steps) (#[] : Array TacticInfo)
+  let mut admitted := #[]
+  for ti in earlier do
+    let some old := ti.goalsBefore.head? | continue
+    let some prev := ti.mctxBefore.findDecl? old | continue
+    for g in ti.goalsAfter do
+      let some next := ti.mctxAfter.findDecl? g | continue
+      let added := next.lctx.foldl (init := #[]) fun ids d =>
+        if !d.isImplementationDetail && (context.find? d.fvarId).isSome && (prev.lctx.find? d.fvarId).isNone
+        then ids.push d.fvarId else ids
+      if !added.isEmpty then
+        let proof ← withMCtx ti.mctxAfter (instantiateMVars (mkMVar old))
+        if admitted.any (proof.containsFVar ·) || (← hasSorryDependency proof) then
+          admitted := admitted ++ added
+  return admitted
+
+private def resolveReadingExpr (name : Name) : MetaM (Option (Expr × Bool)) := do
+  let some (e, isLocal) ← resolveExpr name | return none
+  if isLocal then
+    -- Lean includes the recursive declaration itself among implementation
+    -- locals. Using it here would "prove" any theorem by referring to itself.
+    let .fvar id := e | return none
+    if (← id.getDecl).isImplementationDetail then return none
+  return some (e, isLocal)
+
+private def readingNames (p : ReadingNamesParams) (admitted : Array FVarId) : MetaM Json := do
+  let mut found := #[]
+  for name in p.names do
+    try
+      if let some (e, localName) ← resolveReadingExpr name.toName then
+        found := found.push (← lemmaJson name e localName (admitted.any (e.containsFVar ·)))
+    catch _ => continue
+  return toJson found
+
+@[server_rpc_method]
+def inspectReadingNames (p : ReadingNamesParams) : RequestM (RequestTask Json) :=
+  withReadingTree p.pos fun _ _ tree pos _ => do
+    if let some (ci, ti) := tacticAt tree pos true then
+      if let some g := ti.goalsBefore.head? then
+        return ← ({ci with mctx := ti.mctxBefore}).runMetaM {} do
+          g.withContext do readingNames p (← admittedLocals tree pos)
+    -- A declaration header has no tactic goal. Look up imported names in
+    -- its command environment without borrowing hypotheses from nearby steps.
+    let some ci := tree.foldInfo (fun ci _ found => found.orElse (fun _ => some ci)) none
+      | return Json.null
+    ci.runMetaM {} (readingNames p #[])
+
 @[server_rpc_method]
 def inspectName (p : NameParams) : RequestM (RequestTask Json) :=
   withTactic p.pos fun ci ti => ci.runMetaM {} do
     let some g := ti.goalsBefore.head? | return Json.null
     inspectInGoal g p.name.toName
 
-@[server_rpc_method]
-def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
-  withTactic p.pos fun ci ti => ci.runMetaM {} do
+private def runExperiment (p : ExperimentParams) (ci : ContextInfo) (ti : TacticInfo)
+    (prepare : MetaM Syntax) : IO Json :=
+  ci.runMetaM {} do
     let some g := ti.goalsBefore.head?
       | return obj [("candidate", str p.code), ("status", str "error"), ("changed", toJson false),
           ("closed", toJson false), ("remainingGoals", toJson (#[] : Array Json)),
@@ -952,11 +1083,7 @@ def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
       let before ← goalsJson ti.goalsBefore
       let beforeShape ← semanticGoalsShape ti.goalsBefore false
       try
-        -- Parse a complete tactic sequence, including candidates with several lines.
-        let wrapped := "by\n  " ++ p.code.replace "\n" "\n  "
-        let parsed ← match Parser.runParserCategory (← getEnv) `term wrapped with
-          | .ok stx => pure stx[1]
-          | .error msg => throwError "{msg}"
+        let parsed ← prepare
         -- A tactic may log an elaboration error and still return goals.
         -- Only count the messages of this trial, never the student's error.
         Core.setMessageLog {}
@@ -981,5 +1108,44 @@ def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
         return obj [("candidate", str p.code), ("status", str "rejected"), ("changed", toJson false),
           ("closed", toJson false), ("remainingGoals", before),
           ("message", str (← e.toMessageData.toString)), ("durationMs", toJson (0 : Nat))]
+
+@[server_rpc_method]
+def experiment (p : ExperimentParams) : RequestM (RequestTask Json) :=
+  withTactic p.pos fun ci ti => runExperiment p ci ti do
+    -- Debug candidates may contain a complete tactic sequence.
+    let wrapped := "by\n  " ++ p.code.replace "\n" "\n  "
+    match Parser.runParserCategory (← getEnv) `term wrapped with
+    | .ok stx => pure stx[1]
+    | .error msg => throwError "{msg}"
+
+-- Reader trial input never goes through the Lean parser. Splice only
+-- resolved identifiers into the fixed syntax of the supported actions.
+private def readingSyntax (p : ReadingTrialParams) (admitted : Array FVarId) : MetaM Syntax := do
+  let check (s : String) (mustBeLocal : Bool) : MetaM Ident := do
+    let some (e, isLocal) ← resolveReadingExpr s.toName | throwError "Unknown identifier {s}"
+    if mustBeLocal && !isLocal then throwError "Not a local hypothesis: {s}"
+    if admitted.any (e.containsFVar ·) || (← hasSorryDependency e) then
+      throwError "Cannot use {s}: depends on sorry"
+    return mkIdent s.toName
+  let f ← check p.name false
+  if p.action == "apply" then return (← `(tactic| apply $f:ident)).raw
+  if p.action == "exact" then
+    let xs ← p.args.mapM (check · true)
+    if xs.isEmpty then return (← `(tactic| exact $f:ident)).raw
+    return (← `(tactic| exact $f:ident $xs:ident*)).raw
+  unless p.action == "rewrite" || p.action == "reverse" do throwError "Unknown action"
+  if p.target.isEmpty then
+    if p.action == "reverse" then return (← `(tactic| rw [← $f:ident])).raw
+    return (← `(tactic| rw [$f:ident])).raw
+  let dst ← check p.target true
+  if p.action == "reverse" then return (← `(tactic| rw [← $f:ident] at $dst:ident)).raw
+  return (← `(tactic| rw [$f:ident] at $dst:ident)).raw
+
+@[server_rpc_method]
+def tryReadingStep (p : ReadingTrialParams) : RequestM (RequestTask Json) :=
+  withReadingTree p.pos fun _ _ tree pos _ => do
+    let some (ci, ti) := tacticAt tree pos true | return Json.null
+    runExperiment {pos := p.pos, code := p.name} {ci with mctx := ti.mctxBefore} ti do
+      readingSyntax p (← admittedLocals tree pos)
 
 end LeanCoach

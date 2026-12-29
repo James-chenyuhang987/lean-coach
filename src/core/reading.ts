@@ -1,0 +1,119 @@
+import { t } from '../i18n';
+import { maskComments } from '../lean/mask';
+import { readStatement } from './readStatement';
+import { readingLayout } from './readingLayout';
+import type { LeanSnapshot, Position, Range } from './types';
+
+export type Layout = ReturnType<typeof readingLayout>;
+export type ReadingView = 'proof' | 'origin' | 'search';
+
+function locate(code: string, first: Position, parts: {code: string}[]) {
+  function pos(n: number): Position {
+    const lines = code.slice(0, n).split('\n');
+    return {line: first.line + lines.length - 1, character: (lines.length === 1 ? first.character : 0) + lines.at(-1)!.length};
+  }
+  let next = 0;
+  return parts.map(part => {
+    const i = code.indexOf(part.code, next);
+    if (i < 0 || !part.code) return undefined;
+    next = i + part.code.length;
+    return {start: pos(i), end: pos(next)};
+  });
+}
+
+function focus(ranges: (Range | undefined)[], at: Position) {
+  const before = (p: Position) => p.line < at.line || (p.line === at.line && p.character <= at.character);
+  // In whitespace, prefer the next part on the same line. At the end, keep the final part.
+  const found = ranges.findIndex(r => r && !before(r.end) && r.start.line <= at.line);
+  if (found >= 0) return found;
+  return ranges.reduce<number | undefined>((n, r, i) => r && before(r.start) ? i : n, undefined);
+}
+
+function describeStep(code: string, step?: LeanSnapshot) {
+  const facts: string[] = [];
+  const data = step?.facts;
+  if (data && typeof data.readingTerm === 'string' && typeof data.readingType === 'string') {
+    facts.push(data.readingTerm + ' : ' + data.readingType);
+  }
+  if (!step?.goals.length) return facts;
+  if (code.includes(';') && step.tactic && step.tactic !== code) {
+    facts.push(t('当前片段　','Current part　')+step.tactic);
+  }
+  const goal = step.goals[0];
+  facts.push(t('这一步之前　⊢ ', 'Before this step　⊢ ') + goal.type);
+  if (data?.readingError) {
+    facts.push(t('这一步有报错，以上讲解说明写法的用途。', 'This step has an error. The explanation describes its intended use.'));
+  } else if (step.goalsAfter && !/\b(?:sorry|admit)\b/.test(step.tactic)) {
+    const next = step.goalsAfter;
+    const changes = next[0]?.hypotheses.filter(h => !goal.hypotheses.some(p => p.name === h.name && p.type === h.type)) ?? [];
+    if (changes.length) facts.push(t('新增或改写的条件　','New or changed hypotheses　') + changes.map(h => h.name + ' : ' + h.type).join(', '));
+    facts.push(next.length ? t('这一步之后　','After this step　') + next.map(g => '⊢ '+g.type).join('\n')
+      : t('这一步涉及的目标已完成。','No remaining goals in this step.'));
+  }
+  return facts;
+}
+
+/** Positions are UTF-16 offsets in the unmodified editor document. */
+export function readingAt(layout: Layout, lines: string[], at: Position, step?: LeanSnapshot) {
+  const statement = layout.statements.find(s => s.line <= at.line && at.line <= s.endLine);
+  const proof = layout.proofs.find(p => p.line <= at.line && at.line <= p.endLine);
+  const env: Record<string,string> = Object.create(null);
+  for (const h of step?.goals[0]?.hypotheses ?? []) env[h.name] = h.type;
+  if (/^(?:·\s*)?intros?\s/.test(statement?.code ?? '')) {
+    for (const h of step?.goalsAfter?.[0]?.hypotheses ?? []) env[h.name] = h.type;
+  }
+  const code = statement?.code ?? '';
+  const facts = describeStep(code,step);
+  const explanation = code ? readStatement(code, env) : {
+    summary: t('把光标放在一条 Lean 语句上，就能看到它的含义。','Move the cursor to a Lean statement to see what it means.'),
+    parts: [], example: undefined
+  };
+  // Specialize a few generic instructions using the actual local transition.
+  // Never assume e.g. that every use of constructor produces two goals.
+  const action = code.replace(/^(?:·\s*)+/, '');
+  if (step?.goals.length === 1 && step.goalsAfter && !step.facts.readingError && !action.includes(';')) {
+    const before = step.goals[0].type;
+    const after = step.goalsAfter;
+    if (/^apply\s+/.test(action) && after.length === 1 && step.tactic === action) {
+      const rule=action.slice(5).trim();
+      explanation.summary = t(`为了证明「${before}」，这里用 ${rule} 从结论倒推。接下来要证明「${after[0].type}」。`,
+        `Using ${rule} changes the goal from ${before} to ${after[0].type}.`);
+    } else if (action === 'constructor' && after.length > 1) {
+      const goals = after.map(g=>g.type).join(t('、',', '));
+      explanation.summary = t(`把「${before}」拆成 ${after.length} 个小目标，分别证明 ${goals}。`,
+        `Split ${before} into ${after.length} goals and prove each one, namely ${goals}.`);
+      explanation.example = undefined;
+    } else if ('unknown' in explanation && explanation.unknown && step.tactic === action && !/\b(?:sorry|admit)\b/.test(action)) {
+      // A custom tactic may have no local glossary entry. Its observed
+      // effect is still useful, but don't guess the strategy behind it.
+      const goals = after.map(g=>g.type).join(t('、',', '));
+      if (!after.length || goals !== before) {
+        explanation.summary = after.length
+          ? t(`执行 ${action} 后，要证明的内容从「${before}」变成了「${goals}」。`,
+            `Running ${action} changes the goal from ${before} to ${goals}.`)
+          : t(`这一步用 ${action} 证明了「${before}」。`, `This step uses ${action} to prove ${before}.`);
+        explanation.parts[0].text = t('这里调用了一个证明指令。','This invokes a tactic.');
+      }
+    }
+  }
+  // The layout masks comments without moving other tokens. Locate repeated
+  // fragments in source order, never by searching the whole file by name.
+  const first = statement?.line ?? at.line;
+  const leading = maskComments(lines[first] ?? '').indexOf(code.split('\n',1)[0]);
+  const ranges = locate(code, {line:first, character:Math.max(0,leading)}, explanation.parts);
+  const kernel: string[] = [];
+  if (proof) {
+    const header = layout.statements.find(s => s.line === proof.line)!;
+    const title = proof.name === 'example' ? t('匿名例子','Example') : proof.name;
+    kernel.push(title + ' · ' + t('第 ','Lines ') + (proof.line + 1) +
+      (proof.endLine === proof.line ? '' : '–' + (proof.endLine + 1)) + t(' 行',''));
+    kernel.push(readStatement(header.code).summary);
+    kernel.push(t('在 Lean 里，命题是一种类型。要证明它，就要构造一个具有这个类型的表达式，叫作证明项。',
+      'A proposition is a type in Lean. Proving it means constructing an expression of that type, called a proof term.'));
+    kernel.push(/:=\s*by\b/.test(header.code)
+      ? t('Lean 解析这段代码，再执行 by 后的步骤来构造证明项。内核检查整个证明项的类型是否符合声明。','Lean parses this code and runs the tactics after by to construct a proof term. The kernel checks its type against the declaration.')
+      : t('Lean 根据声明补全表达式中省略的信息，再把证明项交给内核核对类型。','Lean fills in implicit information, then the kernel checks the type of the proof term.'));
+    if (/∀/.test(header.code)) kernel.push(t('这里的 ∀ 要求一份适用于每个输入的证明。返回的证明类型可以随输入改变，这就是依赖函数类型。','A proof of ∀ works for every input. Its result type can depend on the input, which is a dependent function type.'));
+  }
+  return { ...explanation, ranges, activePart:focus(ranges, at), facts, kernel, proof, statement };
+}

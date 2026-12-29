@@ -120,6 +120,7 @@ async function host() {
         everyday:{version:document.version,story,scope:'练习方向',implication:{premise:'P',conclusion:'Q'},transfer:story} };
     } },
     './ui/search': {searchLemmas:vi.fn()},
+    './ui/reader': {ReadingPanel:class { dispose() {} }},
     './ui/sidebar': { Sidebar: class { refresh() {} } },
     './core/debug':debug, './ui/profile': { Profile: class {
       memory = { prefs: {...debug.defaults}, rows:[] };

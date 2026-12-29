@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Position, Range } from '../core/types';
+import { maskSource, maskTokens } from './mask';
+export { maskSource } from './mask';
 
 export function hash(value: string): string { return createHash('sha256').update(value).digest('hex'); }
 export function offsetAt(text: string, p: Position): number {
@@ -21,10 +23,6 @@ export function contains(range: Range, position: Position): boolean {
   const cmp = (a: Position, b: Position) => a.line - b.line || a.character - b.character;
   return cmp(range.start, position) <= 0 && cmp(position, range.end) <= 0;
 }
-/** Mask comments and strings while preserving UTF-16 offsets, including nested Lean comments. */
-export function maskSource(source: string): string {
-  return maskTokens(source);
-}
 
 /** Compare code without notes or blank lines. Literal contents and Lean indentation still matter. */
 export function hintCode(source: string): string {
@@ -34,34 +32,6 @@ export function hintCode(source: string): string {
   return JSON.stringify([lines, literals]);
 }
 
-function maskTokens(source: string, literals?: string[]): string {
-  const chars = source.split(''); let depth = 0; let lineComment = false; let string = false;
-  let stringStart = 0;
-  for (let i = 0; i < source.length; i++) {
-    const pair = source.slice(i, i + 2); const c = source[i];
-    if (lineComment) { if (c === '\n') lineComment = false; else chars[i] = ' '; continue; }
-    if (depth) {
-      if (pair === '/-') { chars[i] = chars[i + 1] = ' '; depth++; i++; }
-      else if (pair === '-/') { chars[i] = chars[i + 1] = ' '; depth--; i++; }
-      else if (c !== '\n') chars[i] = ' ';
-      continue;
-    }
-    if (string) {
-      if (c !== '\n') chars[i] = ' ';
-      if (c === '\\') { if (i + 1 < source.length) chars[++i] = ' '; }
-      else if (c === '"') {
-        string = false;
-        literals?.push(source.slice(stringStart, i + 1));
-      }
-      continue;
-    }
-    if (pair === '--') { chars[i] = chars[i + 1] = ' '; i++; lineComment = true; }
-    else if (pair === '/-') { chars[i] = chars[i + 1] = ' '; i++; depth = 1; }
-    else if (c === '"') { chars[i] = literals ? '"' : ' '; string = true; stringStart = i; }
-  }
-  if (string) literals?.push(source.slice(stringStart));
-  return chars.join('');
-}
 /** Keep imports first. Added lines are mapped back before any UI sees a location. */
 export function injectHelper(source: string): { text: string; insertionLine: number; toVirtual(p: Position): Position; toOriginal(p: Position): Position } {
   const masked = maskSource(source); const lines = masked.split('\n');

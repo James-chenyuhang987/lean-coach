@@ -83,7 +83,7 @@ function searchTerms(text:string) {
 const index = new Map(catalog.apis.map(a=>[a.name,[aliases[a.name],a.purpose].filter(Boolean).join(' · ')]));
 for(const [name,label] of Object.entries(extra)) index.set(name,label);
 export const safeName = /^[\p{L}_][\p{L}\p{N}_']*(?:\.[\p{L}_][\p{L}\p{N}_']*)*$/u;
-export function lookup(query:string, s?:AnalysisSnapshot) {
+export function lookup(query:string, s?:Pick<AnalysisSnapshot, 'goals'|'lemmas'>) {
   const pool = new Map([...index].map(([name,zh]) => [name,t(zh,purposeEn(name))]));
   const goal = s?.goals[0];
   for (const h of goal?.hypotheses ?? []) if (safeName.test(h.name)) pool.set(h.name,t('当前条件 · ','Hypothesis · ')+h.type);

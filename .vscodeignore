@@ -19,6 +19,7 @@ package-lock.json
 lean/*.py
 lean/__pycache__/**
 playground/**
+loogle-bin/**
 output/**
 docs/**
 *.docx

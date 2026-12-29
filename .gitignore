@@ -23,6 +23,7 @@ playground/演示-[0-9]*.lean
 *.key
 *.docx
 *.pptx
+loogle-bin/
 output/
 AGENTS.md
 playground/*.lean

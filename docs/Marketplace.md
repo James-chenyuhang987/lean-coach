@@ -9,6 +9,8 @@
 3. Open **Why did this fail?** for a local explanation. When Lean verifies a fix, review the change and select **Apply fix** if available. Use **Find a lemma** to search by name or purpose, such as `commutative addition`.
 4. **Ask AI to explain** is optional. Only an explicit request sends nearby code, the goal and the error to your configured model. Depending on your preferences, it may also include a suggested fix and counts of similar errors.
 
+To read working code, choose **Beginner mode (preview)** in the Lean Coach sidebar. Move the cursor to a statement for a plain-language explanation, then click a part to select it in the editor. Cmd/Ctrl-click the 💡 on a proof's first line to open **Lean Kernel**. **Loogle Search** ranks results by your goal and available hypotheses. Compare proposed steps with Lean without editing the proof. Type to filter locally or press Enter to run a compatible local Loogle executable. Standard library only is on by default. Turn it off to include an installed Mathlib. The first index build can take several minutes and over 10 GB of memory.
+
 To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: Switch Language**. Set `leanCoach.language` to `en`, `zh-CN` or `auto` (default). Command Palette titles follow the VS Code display language.
 
 <details>
@@ -30,6 +32,27 @@ To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: 
 - **Debug 模式** 显示短解释和本机 Lean 验证过的改法。**工程师模式** 显示各次实验、耗时和剩余目标。
 - **我的学习记忆** 打开思维导图。**历史诊断** 可以按问题、指令或修复状态搜索当前工作区近 30 天的记录，选择一条查看详情。历史只保存摘要，无法还原原始代码。
 - 展开 **设置** 可以配置 AI 解释与模型，或调整插件的检查上限、超时和日志。
+
+## 跟着光标读 Lean
+
+在侧栏选择 **初学者模式（预览）**，打开本地 Lean 文件。正确的证明也能读。关闭阅读面板后回到原来的诊断模式。
+
+- **Code Reasoning** 默认打开。先读整句的含义，再看各部分。比如 `rw [eq] at known` 会分别解释改写、方向和位置。点一段讲解可选中对应代码。光标停稳后，本机 Lean 会尽量补充类型、前后目标和变化的条件。
+- **Lean Kernel** 在每个识别到的外层证明首行末尾显示一盏 💡。按住 **⌘**（Windows / Linux 用 **Ctrl**）点击灯泡，查看整篇证明如何交给内核检查。也可直接切换顶部标题。移动光标看内部步骤，嵌套证明和分支共用这一盏灯。
+- **Loogle Search** 打开光标处的引理推荐。初学者模式中也可从侧栏点「查引理」进入。
+
+讲解在本机生成。自定义语法和复杂组合可能只能解释一部分。无法读取 Lean 状态时只显示写法说明。
+
+### 用 Loogle Search 找到能用的下一步
+
+1. **看当前目标。** 把光标停在一条证明指令上，空搜索框会按执行这条指令之前的目标排序。展开「已有条件」可点名称检索。如果已知 `f : P → Q` 和 `p : P`，目标是 `Q`，可以尝试 `exact f p`。
+2. **缩小范围。** 输入中文或英文用途、完整名称或简单模式会即时筛选本地结果。点「用目标填入查询」可将 `x + 0 = x` 转为可编辑的 `⊢ ?x1 + 0 = ?x1`。按回车或点「查 Loogle」才会运行本机索引。试试 `"ne_of_lt", ⊢ _ ≠ _`。可用语法参考 [Loogle](https://loogle.lean-lang.org/)，插件仅接受常用的查询符号和名称。
+3. **比较写法。** 查看推荐理由、类型和可能缺少的条件。点「试一步」或批量比较至多三种写法。切换下拉框可对照 `rw [← eq]` 和 `rw [eq] at known`。前者改目标，后者改条件。Lean 会分别报告目标和条件的变化，已验证完成或推进的结果排在前面。需要时点击「复制」，试写不会改动文件。
+4. **切换分支。** 光标移动时保留查询，重新评估目标和条件。验证只针对当时的步骤。切换位置或修改文件会清除旧验证结果。输入的检索词和光标附近代码都不会发送给在线搜索服务。
+
+默认勾选「仅查标准库」。取消勾选后，如果项目有已编译的 Mathlib 就建立本机索引，否则仍查标准库。首次建索引可能需要几分钟和超过 10 GB 内存，可随时取消。后续复用扩展缓存。最多取前 50 条索引命中在本机排序。Loogle 中的声明不一定已被当前文件导入。
+
+扩展优先使用机器设置 `leanCoach.loogle.executable` 指定的绝对路径，再使用随包提供的匹配版本或 PATH 中的 `loogle`。通用安装包需要自行提供与项目 Lean 工具链匹配的 [Loogle CLI](https://github.com/nomeata/loogle#running-locally)。缺少该命令时，局部推荐、内置词库与本机 Lean 类型核对和试写仍可独立使用。
 
 ## 开始使用
 

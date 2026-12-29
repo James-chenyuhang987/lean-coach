@@ -18,6 +18,7 @@ import { languages, locale, resolveLanguage, setLanguage, t, type LanguageSettin
 import { Profile } from './ui/profile';
 import { record, debugInfo, recommended, type Entry } from './core/debug';
 import { CoachPanel } from './ui/panel';
+import { ReadingPanel } from './ui/reader';
 import { requestEverydayStory, requestModelGuidance, requestModelSuggestion, type ModelGuidance, type SuggestionContext } from './model/client';
 import { editModelSettings, readModelSettings } from './model/settings';
 import type { AnalysisSnapshot, CompletedTrial, ExperimentResult, CoachMode, CoachSettings, Diagnostic, Diagnosis, ExperimentPort, HintViewModel, Range, Rule, SessionOutcome } from './core/types';
@@ -133,12 +134,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   }, () => { if (panel) panel.reveal(); else void sidebar.open(); });
   context.subscriptions.push(mine);
   let mode: CoachMode = context.globalState?.get<CoachMode>('coachMode') === 'engineer' ? 'engineer' : 'debug';
-  const sidebar = new Sidebar(context, { mode:()=>mode, memory:mine.memory, review:entry=>mine.open(entry), explain });
+  // A reading session is opt-in and does not replace the saved diagnosis mode.
+  let reader: ReadingPanel | undefined;
+  const sidebar = new Sidebar(context, { mode:()=>reader ? 'beginner' : mode, memory:mine.memory, review:entry=>mine.open(entry), explain });
   function refreshLanguage() {
     const next = resolvedLanguage();
     if (next === locale()) return;
     setLanguage(next);
     sidebar.refreshLanguage();
+    reader?.refreshLanguage();
     mine.refreshLanguage();
     if (session) {
       // Never resubmit a prompt or restart Lean when switching display language.
@@ -162,11 +166,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     if (!choice) {
       const picked = await vscode.window.showQuickPick([
         { label: t('Debug 模式','Debug mode'), description: t('看报错和可行的改法','See the error and suggested fixes'), value: 'debug' },
-        { label: t('工程师模式','Engineer mode'), description: t('对照候选实验和剩余目标','Compare checks, timings and remaining goals'), value: 'engineer' }
+        { label: t('工程师模式','Engineer mode'), description: t('对照候选实验和剩余目标','Compare checks, timings and remaining goals'), value: 'engineer' },
+        { label: t('初学者模式（预览）','Beginner mode (preview)'), description: t('跟着光标逐句读证明','Read Lean statements at the cursor'), value: 'beginner' }
       ] as const, { placeHolder: t('选择 Lean Coach 模式','Choose a Lean Coach mode') });
       choice = picked?.value;
     }
+    if (choice === 'beginner') {
+      if (reader) reader.reveal();
+      else reader = new ReadingPanel(context, getRunner, () => {reader = undefined; sidebar.refresh();});
+      sidebar.refresh();
+      return;
+    }
     if (!choice || !['debug','engineer'].includes(choice)) return;
+    reader?.dispose();
     mode = choice;
     sidebar.refresh();
     if (session) refreshView(session);
@@ -295,6 +307,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
   }
 
   async function search() {
+    if (reader) return reader.search();
     const s=session, snapshot=s?.snapshot, runner=s?.runner;
     const editor=vscode.window.activeTextEditor;
     if(!s || !snapshot || !runner || s.finished || lastView?.trialVersion!==s.version ||
@@ -608,6 +621,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     uri ??= editor?.document.uri; position ??= editor?.selection.active;
     if (!uri || !position) { void vscode.window.showInformationMessage(t('请先打开一个有报错的 Lean 文件。','Open a Lean file with an error first.')); return; }
     if (uri.scheme !== 'file') { void vscode.window.showInformationMessage(t('Lean Coach 需要本地 Lean 项目中的 .lean 文件。','Open a .lean file in a local Lean project.')); return; }
+    reader?.dispose();
     finish('replaced', false);
     // Establish ownership before opening the document: a slow earlier open must
     // not replace a newer request or resurrect an analysis the student cancelled.
@@ -750,11 +764,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     vscode.workspace.onDidCloseTextDocument(doc => { if (session?.uri === doc.uri.toString()) finish('closed'); }),
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('leanCoach.language')) refreshLanguage();
+      if (event.affectsConfiguration('leanCoach.loogle.executable')) reader?.invalidate();
       if (event.affectsConfiguration('lean4') || ['maxCandidates','candidateTimeoutMs','initializationTimeoutMs','editDebounceMs','logging'].some(k=>event.affectsConfiguration('leanCoach.'+k))) {
         finish('replaced'); for (const r of runners.values()) r.dispose(); runners.clear(); clearHintValidationCache();
+        reader?.invalidate();
       }
     }),
-    { dispose() { finish('closed', false); clearTimeout(debounce); panel?.dispose(); for (const r of runners.values()) r.dispose(); } }
+    { dispose() { reader?.dispose(); finish('closed', false); clearTimeout(debounce); panel?.dispose(); for (const r of runners.values()) r.dispose(); } }
   );
   const watcher = vscode.workspace.createFileSystemWatcher('**/{*.lean,*.olean,lean-toolchain,lake-manifest.json,lakefile.toml}');
   const invalidate = (uri: vscode.Uri) => {
@@ -762,6 +778,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     for (const [root, runner] of runners) if (uri.fsPath.startsWith(root + path.sep)) {
       if (session?.runner === runner) finish('replaced');
       runner.invalidate();
+      reader?.invalidate();
     }
     clearHintValidationCache();
   };

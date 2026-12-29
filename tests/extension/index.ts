@@ -128,6 +128,44 @@ export async function run(): Promise<void> {
     assert.equal(document.getText(),source);
     assert.match(api.getView()?.originalDiagnostic ?? '', /unknown tactic/i,JSON.stringify(api.getView()));
     console.log('PASS partial tactic ap has one clickable icon, no duplicate on by');
+    const proofs = [
+      'theorem once (P : Prop) (p : P) : P ∧ P := by',
+      '  have copy : P := by',
+      '    exact p',
+      '  constructor',
+      '  · exact copy',
+      '  · exact copy',
+      'example (P : Prop) (h : P) : P := h',
+      'example : Nat := 1',
+      '-- theorem ignored : True := by trivial'
+    ].join('\n');
+    const write = new vscode.WorkspaceEdit();
+    write.replace(document.uri,new vscode.Range(document.positionAt(0),document.positionAt(document.getText().length)),proofs);
+    assert(await vscode.workspace.applyEdit(write));
+    await vscode.window.showTextDocument(document,vscode.ViewColumn.One);
+    const bulbs=async()=>{
+      const hints=await vscode.commands.executeCommand<vscode.InlayHint[]>('vscode.executeInlayHintProvider',document.uri,
+        new vscode.Range(document.positionAt(0),document.positionAt(document.getText().length)));
+      return hints.filter(h=>Array.isArray(h.label) && h.label[0].value==='💡');
+    };
+    assert.equal((await bulbs()).length,0);
+    await vscode.commands.executeCommand('leanCoach.switchMode','beginner');
+    const lights=await bulbs();
+    assert.deepEqual(lights.map(h=>h.position.line),[0,6]);
+    const parts=lights[0].label;
+    assert(Array.isArray(parts)&&parts[0].command);
+    const editor=vscode.window.visibleTextEditors.find(e=>e.document===document)!;
+    editor.selection = new vscode.Selection(5,10,5,10);
+    await vscode.commands.executeCommand(parts[0].command.command,...parts[0].command.arguments!);
+    assert.equal(editor.selection.active.line,5);
+    await vscode.commands.executeCommand('leanCoach.search');
+    assert.equal(editor.selection.active.line,5);
+    assert.deepEqual((await bulbs()).map(h=>h.position.line),[0,6]);
+    console.log('PASS beginner search preserves the active proof position and reader');
+    assert.equal(document.getText(),proofs);
+    await vscode.commands.executeCommand('leanCoach.switchMode','debug');
+    assert.equal((await bulbs()).length,0);
+    console.log('PASS one bulb per proof, nested tactics, direct proof, preserved cursor, cleanup');
     return;
   }
   await vscode.commands.executeCommand('leanCoach.askModel');

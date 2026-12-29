@@ -2,10 +2,33 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LeanServer } from './lsp';
 import { prepareHelper } from './environment';
+import { safeName } from '../core/search';
+import { t } from '../i18n';
 import { contains, hash, hasPlaceholder, injectHelper, offsetAt, positionAt, replaceRange, sliceRange } from './source';
 import type { AnalysisSnapshot, Candidate, CoachSettings, Diagnostic, ExperimentPort, ExperimentResult, LeanSnapshot, LemmaInfo, Position, Range } from '../core/types';
 
 interface DocumentState { uri: string; text: string; version: number; diagnostics: Diagnostic[]; mapping: ReturnType<typeof injectHelper> }
+
+// Reader trials carry identifiers to Lean, never a string of Lean source.
+// The server constructs one fixed tactic from the validated fields.
+function validReaderName(name: string) {
+  return typeof name === 'string' && name.length <= 180 && safeName.test(name)
+    && !/^(?:_|by|sorry|admit|sorryAx|fun|let|have|do|match|if|then|else)$/.test(name);
+}
+function readerTrial(code: string) {
+  if (typeof code !== 'string' || code.length > 500) return;
+  const rewrite = /^rw \[(← )?([^\s\]]+)\](?: at (\S+))?$/.exec(code);
+  if (rewrite) {
+    const [, reverse, name, target = ''] = rewrite;
+    if (!validReaderName(name) || (target && !validReaderName(target))) return;
+    return { action: reverse ? 'reverse' : 'rewrite', name, args: [], target };
+  }
+  const [action, name, ...args] = code.split(' ');
+  if (action !== 'exact' && action !== 'apply') return;
+  if (!validReaderName(name) || args.length > (action === 'apply' ? 0 : 12) || !args.every(validReaderName)) return;
+  return { action, name, args, target: '' };
+}
+
 export class ExperimentRunner implements ExperimentPort {
   private server?: LeanServer;
   private version = '';
@@ -26,7 +49,7 @@ export class ExperimentRunner implements ExperimentPort {
     const prepared = await prepareHelper(this.projectRoot, this.extensionRoot, this.cacheRoot, this.settings.initializationTimeoutMs);
     this.version = prepared.version;
     this.environmentFingerprint = `${prepared.fingerprint}:${this.generation}`;
-    const server = new LeanServer(this.projectRoot, this.settings.initializationTimeoutMs, prepared.env, this.log);
+    const server = new LeanServer(this.projectRoot, this.settings.initializationTimeoutMs, prepared.env, this.log, prepared.version);
     try { await server.start(); this.server = server; } catch (e) { server.dispose(); throw e; }
   }
   private async ensure(source: string, originalUri: string, signal?: AbortSignal, timeout?: number): Promise<DocumentState> {
@@ -57,6 +80,52 @@ export class ExperimentRunner implements ExperimentPort {
   private mapSnapshot(value: LeanSnapshot, doc: DocumentState): LeanSnapshot {
     const mapRange = (r?: Range): Range | undefined => r && ({ start: doc.mapping.toOriginal(r.start), end: doc.mapping.toOriginal(r.end) });
     return { ...value, tacticRange: mapRange(value.tacticRange), declarationRange: mapRange(value.declarationRange), inductionRange: mapRange(value.inductionRange) };
+  }
+  /** Inspect the cursor without a diagnostic, candidate checks, or a change of goal. */
+  async readStep(uri: string, source: string, position: Position): Promise<LeanSnapshot | undefined> {
+    return this.serial(async () => {
+      const doc = await this.ensure(source, uri);
+      const pos = doc.mapping.toVirtual(position);
+      const step = await this.server!.rpc<LeanSnapshot | null>(doc.uri, pos, 'LeanCoach.readStep', { pos }, this.settings.candidateTimeoutMs);
+      return step && Array.isArray(step.goals) && step.facts ? this.mapSnapshot(step, doc) : undefined;
+    });
+  }
+  /** Resolve several suggestions against the same source and cursor, including
+   * local hypotheses. Unknown names are omitted, preserving input order. */
+  async inspectReadingNames(uri: string, source: string, position: Position, names: readonly string[]): Promise<LemmaInfo[]> {
+    const unique = [...new Set(names.filter(validReaderName))].slice(0, 20);
+    if (!unique.length) return [];
+    return this.serial(async () => {
+      const doc = await this.ensure(source, uri);
+      const pos = doc.mapping.toVirtual(position);
+      const data = await this.server!.rpc<LemmaInfo[] | null>(doc.uri, pos, 'LeanCoach.inspectReadingNames',
+        { pos, names:unique }, this.settings.candidateTimeoutMs);
+      if (!Array.isArray(data)) return [];
+      return data.filter(item => item && unique.includes(item.name) && typeof item.type === 'string'
+        && typeof item.conclusion === 'string' && Array.isArray(item.binders));
+    });
+  }
+  /** Always start at the step read by readStep. No diagnostic selection or
+   * source replacement, even on an incomplete proof. */
+  async tryReadingStep(uri: string, source: string, position: Position, code: string): Promise<ExperimentResult> {
+    const trial = readerTrial(code);
+    const failed = {candidate:code, changed:false, closed:false, remainingGoals:[], durationMs:0};
+    if (!trial) return {...failed, status:'rejected', message:t('仅支持用名称试用单步指令。','Only single-step trials with names are supported.')};
+    return this.serial(async () => {
+      const started = Date.now();
+      try {
+        const doc = await this.ensure(source, uri);
+        const pos = doc.mapping.toVirtual(position);
+        const data = await this.server!.rpc<ExperimentResult | null>(doc.uri, pos, 'LeanCoach.tryReadingStep',
+          { pos, ...trial }, this.settings.candidateTimeoutMs);
+        if (!data || !['accepted','rejected','error'].includes(data.status) || !Array.isArray(data.remainingGoals))
+          throw new Error(t('当前位置没有可试用的证明目标。','There is no goal to try at this position.'));
+        return {...data, candidate:code, durationMs:Date.now()-started};
+      } catch (error) {
+        return {...failed, status:String(error).includes('Timeout') ? 'timeout' : 'error',
+          durationMs:Date.now()-started, message:String(error)};
+      }
+    });
   }
   async snapshot(uri: string, source: string, version: number, position: Position, diagnostic?: Diagnostic, signal?: AbortSignal): Promise<AnalysisSnapshot> {
     return this.serial(async () => {

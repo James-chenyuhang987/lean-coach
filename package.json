@@ -2,7 +2,7 @@
   "name": "lean-coach",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {
@@ -111,6 +111,12 @@
           ],
           "description": "%language.description%"
         },
+        "leanCoach.loogle.executable": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%leanCoach.loogle.executable%"
+        },
         "leanCoach.maxCandidates": {
           "type": "integer",
           "default": 8,
@@ -189,6 +195,7 @@
     "summarize": "tsx scripts/summarize.ts",
     "generate:samples": "tsx scripts/generate-samples.ts",
     "vscode:prepublish": "npm run check && npm run build",
+    "package:loogle": "npm run check && npm run build && node scripts/package-loogle.mjs",
     "package:marketplace": "npm test && node scripts/marketplace.mjs",
     "package": "vsce package --no-dependencies --readme-path docs/Marketplace.md"
   },

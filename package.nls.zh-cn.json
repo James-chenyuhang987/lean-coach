@@ -14,6 +14,7 @@
   "leanCoach.showLogs": "Lean Coach：查看本地日志",
   "leanCoach.clearLogs": "Lean Coach：清理本地日志",
   "leanCoach.language": "Lean Coach：切换语言",
+  "leanCoach.loogle.executable": "本机 Loogle 可执行文件的绝对路径。留空时优先使用随包提供的匹配版本，再查找 PATH。",
   "leanCoach.maxCandidates": "一次分析允许的候选实验数。",
   "leanCoach.logging.enabled": "仅在本机记录提示层数、耗时和结果，不记录源码。",
   "language.auto": "跟随 VS Code 显示语言",

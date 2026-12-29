@@ -10,7 +10,8 @@ export class LeanServer {
   private sessions = new Map<string, string>();
   private keepAlive?: NodeJS.Timeout;
   private closed = false;
-  constructor(readonly root: string, private timeoutMs: number, private env: NodeJS.ProcessEnv, private log: (s: string) => void = () => {}) {}
+  constructor(readonly root: string, private timeoutMs: number, private env: NodeJS.ProcessEnv,
+    private log: (s: string) => void = () => {}, private leanVersion?: string) {}
 
   async start(): Promise<void> {
     const child = spawn('lake', ['serve', '--', this.root], { cwd: this.root, env: this.env, stdio: 'pipe' });
@@ -61,7 +62,31 @@ export class LeanServer {
     return this.wait(uri, version, signal, timeout);
   }
   async change(uri: string, text: string, version: number, signal?: AbortSignal, timeout?: number): Promise<Diagnostic[]> {
-    await this.connection!.sendNotification('textDocument/didChange', { textDocument: { uri, version }, contentChanges: [{ text }] });
+    const send = () => this.connection!.sendNotification('textDocument/didChange', { textDocument: { uri, version }, contentChanges: [{ text }] });
+    if (this.leanVersion === '4.8.0') {
+      // Lean 4.8.0 can leave a waitForDiagnostics request pending when it
+      // races a full-document edit. Let this revision finish processing first.
+      // Progress alone never certifies the diagnostics or their version.
+      const budget = timeout ?? this.timeoutMs;
+      const deadline = Date.now() + budget;
+      let finish!: () => void;
+      const progress = new Promise<void>(resolve => { finish = resolve; });
+      const listener = this.connection!.onNotification('$/lean/fileProgress',
+        (p: { textDocument: { uri: string; version: number }; processing: unknown[] }) => {
+          if (p.textDocument.uri === uri && p.textDocument.version === version && p.processing.length === 0) finish();
+        });
+      const fallback = setTimeout(finish, Math.min(3000, budget / 2));
+      signal?.addEventListener('abort', finish, { once: true });
+      try {
+        await send();
+        if (!signal?.aborted) await progress;
+      } finally {
+        clearTimeout(fallback);
+        listener.dispose();
+        signal?.removeEventListener('abort', finish);
+      }
+      timeout = Math.max(1, deadline - Date.now());
+    } else await send();
     return this.wait(uri, version, signal, timeout);
   }
   async wait(uri: string, version: number, signal?: AbortSignal, timeout?: number): Promise<Diagnostic[]> {

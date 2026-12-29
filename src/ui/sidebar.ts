@@ -117,7 +117,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
       });
       return [cursor, ...entries];
     }
-    const mode = (value: 'debug'|'engineer', title: string, icon: string, tip: string) => {
+    const mode = (value: CoachMode, title: string, icon: string, tip: string) => {
       const active = this.actions.mode() === value;
       const item = row(value,title,active ? 'check' : icon,'leanCoach.switchMode',value);
       if (active) item.description = t('当前','Active');
@@ -140,6 +140,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
     return [
       mode('debug',t('Debug 模式','Debug mode'),'debug-alt',t('看报错和 Lean 验证过的改法','See errors and fixes checked by Lean')),
       mode('engineer',t('工程师模式','Engineer mode'),'tools',t('查看候选实验、耗时和剩余目标','Inspect candidates, timings and remaining goals')),
+      mode('beginner',t('初学者模式（预览）','Beginner mode (preview)'),'book',t('跟着光标逐句读证明，点灯泡查看整篇证明','Read each statement at the cursor. Use the bulb for the whole proof.')),
       row('search',t('查引理','Find a lemma'),'search','leanCoach.search'),
       row('memory',t('我的学习记忆','Learning memory'),'type-hierarchy','leanCoach.mine'), history, settings, file,
     ];
