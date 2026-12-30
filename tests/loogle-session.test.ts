@@ -130,3 +130,15 @@ it('separates changing evidence, solving a branch, rejection and timeouts',()=>{
     expect(trial.lines.join(' ')).not.toMatch(/verified|\p{Script=Han}/u);
   }
 });
+
+it('restores local results when the selected hypothesis has the same name as a library query',async()=>{
+  const find=vi.fn(async()=>({status:'ok' as const,module:'Std',hits:[{name:'Library.rule',type:'Q'}]}));
+  const s=start({find});
+  await s.session.receive({type:'loogleFind',query:'rule'});
+  expect(s.board.rows[0].name).toBe('Library.rule');
+  await s.session.receive({type:'loogleQuery',query:'rule'});
+  expect(s.board.rows[0]).toMatchObject({name:'rule',source:'local'});
+  expect(s.board.notice).toBeFalsy();
+  expect(find).toHaveBeenCalledOnce();
+  expect(s.run).not.toHaveBeenCalled();
+});

@@ -5,7 +5,7 @@ import { prepareHelper } from './environment';
 import { safeName } from '../core/search';
 import { t } from '../i18n';
 import { contains, hash, hasPlaceholder, injectHelper, offsetAt, positionAt, replaceRange, sliceRange } from './source';
-import type { AnalysisSnapshot, Candidate, CoachSettings, Diagnostic, ExperimentPort, ExperimentResult, LeanSnapshot, LemmaInfo, Position, Range } from '../core/types';
+import type { AnalysisSnapshot, Candidate, CoachSettings, Diagnostic, ExperimentPort, ExperimentResult, LeanSnapshot, LemmaInfo, Position, ProofTerm, Range } from '../core/types';
 
 interface DocumentState { uri: string; text: string; version: number; diagnostics: Diagnostic[]; mapping: ReturnType<typeof injectHelper> }
 
@@ -92,6 +92,25 @@ export class ExperimentRunner implements ExperimentPort {
       const pos = doc.mapping.toVirtual(position);
       const step = await this.server!.rpc<LeanSnapshot | null>(doc.uri, pos, 'LeanCoach.readStep', { pos }, this.settings.candidateTimeoutMs);
       return step && Array.isArray(step.goals) && step.facts ? this.mapSnapshot(step, doc) : undefined;
+    });
+  }
+  /** Inspect the elaborated body in its parameter context, only on demand. */
+  async readProofTerm(uri:string, source:string, position:Position):Promise<ProofTerm> {
+    return this.serial(async ():Promise<ProofTerm>=>{
+      const doc=await this.ensure(source,uri);
+      const pos=doc.mapping.toVirtual(position);
+      const result=await this.server!.rpc<ProofTerm|null>(doc.uri,pos,'LeanCoach.readProofTerm',{pos},this.settings.candidateTimeoutMs);
+      if(result?.status==='error'||result?.status==='admitted')return {status:result.status};
+      if(result?.status==='matched' && typeof result.expected==='string' && typeof result.actual==='string' &&
+          (result.term===undefined || typeof result.term==='string')){
+        // Hide implicit constants and host-generated names. Link only names
+        // both visible in the term and reported as dependencies by Lean.
+        const used=new Set(Array.isArray(result.references)?result.references:[]);
+        const tokens=result.term?.match(/[\p{L}_][\p{L}\p{N}_'.]*/gu)??[];
+        const references=[...new Set(tokens.filter(name=>used.has(name)&&validReaderName(name)))].slice(0,6);
+        return {...result,references};
+      }
+      return {status:'unavailable'};
     });
   }
   /** Resolve several suggestions against the same source and cursor, including

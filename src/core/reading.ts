@@ -1,18 +1,46 @@
 import { t } from '../i18n';
 import { maskComments } from '../lean/mask';
 import { followingApply } from './incompleteApply';
-import { readStatement } from './readStatement';
+import { proofBodyOffset, readingBreaks, readStatement } from './readStatement';
 import { readingLayout } from './readingLayout';
+import { readingTransition } from './readingTransition';
 import type { LeanSnapshot, Position, Range } from './types';
 
 export type Layout = ReturnType<typeof readingLayout>;
 export type ReadingView = 'proof' | 'origin' | 'search';
 
+function offsetPosition(code: string, first: Position, n: number): Position {
+  const lines = code.slice(0, n).split('\n');
+  return {line: first.line + lines.length - 1, character: (lines.length === 1 ? first.character : 0) + lines.at(-1)!.length};
+}
+
+function startOf({code,line}: Layout['statements'][number], lines:string[]) {
+  const character = maskComments(lines[line]).indexOf(code.split('\n',1)[0]);
+  return {line,character:Math.max(0,character)};
+}
+
+/** Use the same top-level separators as the explanation. Only inspect the
+ * neighbors, never re-parse all statements on each cursor movement. */
+export function readingNeighbors({statements}: Layout, lines: string[], at: Position) {
+  let index=statements.findIndex(s=>s.endLine>=at.line);
+  if(index<0)index=statements.length;
+  const here=statements[index]?.line<=at.line ? statements[index] : undefined;
+  const stops=(s:typeof here)=>{
+    if(!s)return [];
+    const first=startOf(s,lines);
+    return readingBreaks(s.code).map(offset=>offsetPosition(s.code,first,offset));
+  };
+  const positions=stops(here);
+  const current=positions.reduce((i,p,j)=>p.line<at.line || (p.line===at.line && p.character<=at.character) ? j : i,0);
+  const previous=current>0 ? positions[current-1] : stops(statements[index-1]).at(-1);
+  const following=statements[here ? index+1 : index];
+  const next=positions[current+1] ?? (following && startOf(following,lines));
+  const sequence=positions.length>1 ? {index:current+1,total:positions.length} : undefined;
+  return {previous,next,sequence};
+}
+
 function locate(code: string, first: Position, parts: {code: string}[]) {
-  function pos(n: number): Position {
-    const lines = code.slice(0, n).split('\n');
-    return {line: first.line + lines.length - 1, character: (lines.length === 1 ? first.character : 0) + lines.at(-1)!.length};
-  }
+  const pos=(n:number)=>offsetPosition(code,first,n);
   let next = 0;
   return parts.map(part => {
     const i = code.indexOf(part.code, next);
@@ -50,7 +78,7 @@ function joinedApply(at: Position, step?: LeanSnapshot) {
   return {summary, parts, ranges:locate(maskComments(step.tactic),span.start,parts), example:undefined};
 }
 
-function describeStep(code: string, step?: LeanSnapshot, explainedError = false) {
+function describeStep(code: string, step: LeanSnapshot|undefined, explainedError:boolean, hasTransition:boolean) {
   const facts: string[] = [];
   const data = step?.facts;
   if (data && typeof data.readingTerm === 'string' && typeof data.readingType === 'string') {
@@ -60,16 +88,9 @@ function describeStep(code: string, step?: LeanSnapshot, explainedError = false)
   if (code.includes(';') && step.tactic && step.tactic !== code) {
     facts.push(t('当前片段　','Current part　')+step.tactic);
   }
-  const goal = step.goals[0];
-  facts.push(t('这一步之前　⊢ ', 'Before this step　⊢ ') + goal.type);
-  if (data?.readingError) {
-    if (!explainedError) facts.push(t('这一步有报错，以上讲解说明写法的用途。', 'This step has an error. The explanation describes its intended use.'));
-  } else if (step.goalsAfter && !/\b(?:sorry|admit)\b/.test(step.tactic)) {
-    const next = step.goalsAfter;
-    const changes = next[0]?.hypotheses.filter(h => !goal.hypotheses.some(p => p.name === h.name && p.type === h.type)) ?? [];
-    if (changes.length) facts.push(t('新增或改写的条件　','New or changed hypotheses　') + changes.map(h => h.name + ' : ' + h.type).join(', '));
-    facts.push(next.length ? t('这一步之后　','After this step　') + next.map(g => '⊢ '+g.type).join('\n')
-      : t('这一步涉及的目标已完成。','No remaining goals in this step.'));
+  if(!hasTransition){
+    facts.push(t('这一步之前　⊢ ', 'Before this step　⊢ ') + step.goals[0].type);
+    if(data?.readingError && !explainedError)facts.push(t('这一步有报错，以上讲解说明写法的用途。', 'This step has an error. The explanation describes its intended use.'));
   }
   return facts;
 }
@@ -80,22 +101,23 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
   const proof = layout.proofs.find(p => p.line <= at.line && at.line <= p.endLine);
   const env: Record<string,string> = Object.create(null);
   for (const h of step?.goals[0]?.hypotheses ?? []) env[h.name] = h.type;
-  if (/^(?:·\s*)?intros?\s/.test(statement?.code ?? '')) {
+  if (/^(?:·\s*)?intros?\s/.test(step?.tactic ?? '') && !step?.facts.readingError) {
     for (const h of step?.goalsAfter?.[0]?.hypotheses ?? []) env[h.name] = h.type;
   }
   const code = statement?.code ?? '';
   const joined = joinedApply(at,step);
-  const facts = describeStep(code,step,!!joined);
-  const explanation = joined ?? (code ? readStatement(code, env) : {
+  const transition = readingTransition(step);
+  const facts = describeStep(code,step,!!joined,!!transition);
+  const explanation = joined ?? (code ? readStatement(code, env, step?.tactic) : {
     summary: t('把光标放在一条 Lean 语句上，就能看到它的含义。','Move the cursor to a Lean statement to see what it means.'),
     parts: [], example: undefined
   });
   // Specialize a few generic instructions using the actual local transition.
   // Never assume e.g. that every use of constructor produces two goals.
   const action = code.replace(/^(?:·\s*)+/, '');
-  if (step?.goals.length === 1 && step.goalsAfter && !step.facts.readingError && !action.includes(';')) {
+  if (step && transition?.before.length === 1 && !action.includes(';')) {
     const before = step.goals[0].type;
-    const after = step.goalsAfter;
+    const after = transition.after;
     if (/^apply\s+/.test(action) && after.length === 1 && step.tactic === action) {
       const rule=action.slice(5).trim();
       explanation.summary = t(`为了证明「${before}」，这里用 ${rule} 从结论倒推。接下来要证明「${after[0].type}」。`,
@@ -105,7 +127,7 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
       explanation.summary = t(`把「${before}」拆成 ${after.length} 个小目标，分别证明 ${goals}。`,
         `Split ${before} into ${after.length} goals and prove each one, namely ${goals}.`);
       explanation.example = undefined;
-    } else if ('unknown' in explanation && explanation.unknown && step.tactic === action && !/\b(?:sorry|admit)\b/.test(action)) {
+    } else if ('unknown' in explanation && explanation.unknown && step.tactic === action) {
       // A custom tactic may have no local glossary entry. Its observed
       // effect is still useful, but don't guess the strategy behind it.
       const goals = after.map(g=>g.type).join(t('、',', '));
@@ -120,12 +142,18 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
   }
   // The layout masks comments without moving other tokens. Locate repeated
   // fragments in source order, never by searching the whole file by name.
-  const first = statement?.line ?? at.line;
-  const leading = maskComments(lines[first] ?? '').indexOf(code.split('\n',1)[0]);
-  const ranges = joined?.ranges ?? locate(code, {line:first, character:Math.max(0,leading)}, explanation.parts);
+  const ranges = joined?.ranges ?? locate(code, statement ? startOf(statement,lines) : at, explanation.parts);
   const kernel: string[] = [];
+  let proofAt:Position|undefined;
   if (proof) {
-    const header = layout.statements.find(s => s.line === proof.line)!;
+    const index=layout.statements.findIndex(s=>s.line===proof.line);
+    const header = layout.statements[index];
+    const offset=proofBodyOffset(header.code);
+    const following=layout.statements[index+1];
+    if(offset!==undefined){
+      if(offset<header.code.length)proofAt=offsetPosition(header.code,startOf(header,lines),offset);
+      else if(following && following.line<=proof.endLine)proofAt=startOf(following,lines);
+    }
     const title = proof.name === 'example' ? t('匿名例子','Example') : proof.name;
     kernel.push(title + ' · ' + t('第 ','Lines ') + (proof.line + 1) +
       (proof.endLine === proof.line ? '' : '–' + (proof.endLine + 1)) + t(' 行',''));
@@ -137,5 +165,5 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
       : t('Lean 根据声明补全表达式中省略的信息，再把证明项交给内核核对类型。','Lean fills in implicit information, then the kernel checks the type of the proof term.'));
     if (/∀/.test(header.code)) kernel.push(t('这里的 ∀ 要求一份适用于每个输入的证明。返回的证明类型可以随输入改变，这就是依赖函数类型。','A proof of ∀ works for every input. Its result type can depend on the input, which is a dependent function type.'));
   }
-  return { ...explanation, ranges, activePart:focus(ranges, at), facts, kernel, proof, statement };
+  return { ...explanation, ranges, activePart:focus(ranges, at), facts, transition, kernel, proof, proofAt, statement };
 }

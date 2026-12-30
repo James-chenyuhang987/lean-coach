@@ -4,6 +4,9 @@ import path from 'node:path';
 import { strict as assert } from 'node:assert';
 import { pathToFileURL } from 'node:url';
 import { ExperimentRunner } from '../src/lean/runner';
+import { readingAt, readingNeighbors } from '../src/core/reading';
+import { readingLayout } from '../src/core/readingLayout';
+import { readingTransition } from '../src/core/readingTransition';
 import { testSettings, extensionRoot } from './config';
 import { tmpdir } from 'node:os';
 
@@ -31,7 +34,39 @@ async function check(toolchain: string) {
     const admitted = await runner.readStep(uri,'example : False := by\n  sorry\n',{line:1,character:2});
     assert.equal(admitted?.goals[0]?.type,'False');
     assert.equal(admitted.goalsAfter,undefined);
+    assert.equal(readingTransition(admitted),undefined);
     console.log('PASS cursor reading on complete, nested, unfinished and admitted proofs');
+    const inline=reading.replace('rule\n  exact','rule; exact');
+    const first={line:1,character:2};
+    const second=readingNeighbors(readingLayout(inline),inline.split('\n'),first).next;
+    assert(second && second.line===1);
+    assert.equal(readingTransition(await runner.readStep(uri,inline,first))?.after[0].type,'P');
+    assert.equal(readingTransition(await runner.readStep(uri,inline,second))?.kind,'closed');
+    const pair='example (P Q : Prop) (p : P) (q : Q) : P ∧ Q := by\n  constructor\n  exact p\n  exact q\n';
+    assert.equal(readingTransition(await runner.readStep(uri,pair,first))?.kind,'split');
+    const branch=readingTransition(await runner.readStep(uri,pair,{line:2,character:2}));
+    assert.equal(branch?.kind,'next');
+    assert.equal(branch?.after[0].type,'Q');
+    console.log('PASS cursor steps on one line and independent proof branches');
+    const inspect=async (code:string,line=0)=>{
+      const body=readingAt(readingLayout(code),code.split('\n'),{line,character:0}).proofAt;
+      assert(body);
+      return runner.readProofTerm(uri,code,body);
+    };
+    // Older InfoTrees can omit a term. They must never certify an error or
+    // a placeholder. Require both complete forms on the current toolchains.
+    const block=await inspect(inline,1);
+    const direct=await inspect('example (P : Prop) (p : P) : P := p\n');
+    if(/:v4\.(30|37)\./.test(toolchain)){
+      assert(block.status==='matched' && block.actual==='Q' && block.expected==='Q' && block.term?.includes('rule hp'));
+      assert(direct.status==='matched' && direct.term==='p' && direct.expected==='P');
+      const outer=await inspect(nested,2);
+      assert(outer.status==='matched' && outer.actual==='P');
+    }
+    assert.notEqual((await inspect('example : False := by sorry\n')).status,'matched');
+    assert.notEqual((await inspect('example : False := by exact True.intro\n')).status,'matched');
+    assert.notEqual((await inspect('theorem gap : True := by sorry\nexample : True := gap\n',1)).status,'matched');
+    console.log('PASS proof terms, nested proofs, errors and admitted dependencies');
     const at = {line:1,character:8};
     const names = await runner.inspectReadingNames(uri,reading,at,['rule','hp','rule','Unknown.unknown','Nat.add_zero']);
     assert.deepEqual(names.map(n=>n.name),['rule','hp','Nat.add_zero']);

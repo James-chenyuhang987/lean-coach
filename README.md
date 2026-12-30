@@ -9,7 +9,11 @@
 3. Open **Why did this fail?** for a local explanation. When Lean verifies a fix, review the change and select **Apply fix** if available. Use **Find a lemma** to search by name or purpose, such as `commutative addition`.
 4. **Ask AI to explain** is optional. Only an explicit request sends nearby code, the goal and the error to your configured model. Depending on your preferences, it may also include a suggested fix and counts of similar errors.
 
-To read working code, choose **Beginner mode (preview)** in the Lean Coach sidebar. Move the cursor to a statement for a plain-language explanation, then click a part to select it in the editor. Click **💡 Lean Kernel** at the top of the panel to explore the current proof, or Cmd/Ctrl-click the 💡 on its first line. **Loogle Search** ranks results by your goal and available hypotheses. Compare proposed steps with Lean without editing the proof. Type to filter locally or press Enter to run a compatible local Loogle executable. Standard library only is on by default. Turn it off to include an installed Mathlib. The first index build can take several minutes and over 10 GB of memory.
+To read working code, choose **Beginner mode (preview)** in the Lean Coach sidebar. Move the cursor to a statement for a plain-language explanation, then click a part to select it in the editor. Use the arrows to step through tactics, including multiple steps on one line, or click the filename to choose a proof. In **Code Reasoning**, switch between Changes, Before and After to inspect the goals and hypotheses returned by Lean. Select a hypothesis under Before to look it up locally.
+
+Click **💡 Lean Kernel** or Cmd/Ctrl-click the 💡 on the first line of a proof. Expand the stages to compare the required type, the proof term from local Lean and its inferred type. Click a listed declaration to look it up. If the term is unavailable, the panel still explains the process.
+
+**Loogle Search** ranks results by your goal and available hypotheses. Expand a result to try a step, or compare several steps without editing the proof. The sliders button opens the hypotheses and search options. Type to filter locally or press Enter to run a compatible local Loogle executable. Standard library only is on by default. Turn it off to include an installed Mathlib. The first index build can take several minutes and over 10 GB of memory.
 
 Under **Settings → Auto Update**, choose the VS Code default or hourly checks for stable Lean Coach updates. **Check for Updates** shows the version running in this window. Reload when ready to use an installed update.
 
@@ -39,19 +43,19 @@ To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: 
 
 ## 跟着光标读 Lean
 
-在侧栏选择 **初学者模式（预览）**，打开本地 Lean 文件。正确的证明也能读。关闭阅读面板后回到原来的诊断模式。
+在侧栏选择 **初学者模式（预览）**，打开本地 Lean 文件。正确的证明也能读。编辑器会标出当前行和正在讲解的片段。点面板里的文件名可以切换证明，点右侧箭头可以逐步前后移动，自动跳过注释和空行。遇到 `apply f; exact p` 这样的一行两步，箭头会依次停在两条指令上。拖动刻度或用左右方向键切换视角。关闭阅读面板后回到原来的诊断模式。
 
-- **Code Reasoning** 默认打开。先读整句的含义，再看各部分。比如 `rw [eq] at known` 会分别解释改写、方向和位置。点一段讲解可选中对应代码。光标停稳后，本机 Lean 会尽量补充类型、前后目标和变化的条件。
-- **Lean Kernel** 在每个识别到的外层证明首行末尾显示一盏 💡。按住 **⌘**（Windows / Linux 用 **Ctrl**）点击灯泡，查看整篇证明如何交给内核检查。也可直接单击面板顶部的 **💡 Lean Kernel** 查看光标所在的证明，关闭编辑器内嵌提示时同样可用。移动光标看内部步骤，嵌套证明和分支共用这一盏灯。
+- **Code Reasoning** 默认打开。先读整句的含义，再点一段讲解选中对应代码。本机 Lean 返回执行前后的状态后，「变化」会标出改动。比如执行 `rw [eq] at known` 后，条件 `known` 从 `a = c` 变成 `b = c`，目标仍是 `b = c`。切到「执行前」或「执行后」可以查看目标和条件。点「执行前」当前目标下带下划线的条件，可在 Loogle Search 中按名称做本地查询。
+- **Lean Kernel** 在每个识别到的外层证明首行末尾显示一盏 💡。按住 **⌘**（Windows / Linux 用 **Ctrl**）点击灯泡，查看整篇证明如何交给内核检查。也可直接单击面板顶部的 **💡 Lean Kernel** 查看光标所在的证明，关闭编辑器内嵌提示时同样可用。嵌套证明和分支共用这一盏灯。展开三个阶段，可以查看声明要求的类型、本机 Lean 生成的证明项和推断出的类型。例如，已知 `f : P → Q` 和 `p : P` 时，`apply f; exact p` 可生成证明项 `f p`，类型是 `Q`。点击列出的声明可以查用法。证明或依赖中含有 `sorry`、声明报错或无法读取证明项时，面板会提示原因。
 - **Loogle Search** 打开光标处的引理推荐。初学者模式中也可从侧栏点「查引理」进入。
 
 讲解在本机生成。自定义语法和复杂组合可能只能解释一部分。无法读取 Lean 状态时只显示写法说明。
 
 ### 用 Loogle Search 找到能用的下一步
 
-1. **看当前目标。** 把光标停在一条证明指令上，空搜索框会按执行这条指令之前的目标排序。展开「已有条件」可点名称检索。如果已知 `f : P → Q` 和 `p : P`，目标是 `Q`，可以尝试 `exact f p`。
-2. **缩小范围。** 输入中文或英文用途、完整名称或简单模式会即时筛选本地结果。点「用目标填入查询」可将 `x + 0 = x` 转为可编辑的 `⊢ ?x1 + 0 = ?x1`。按回车或点「查 Loogle」才会运行本机索引。试试 `"ne_of_lt", ⊢ _ ≠ _`。可用语法参考 [Loogle](https://loogle.lean-lang.org/)，插件仅接受常用的查询符号和名称。
-3. **比较写法。** 查看推荐理由、类型和可能缺少的条件。点「试一步」或批量比较至多三种写法。切换下拉框可对照 `rw [← eq]` 和 `rw [eq] at known`。前者改目标，后者改条件。Lean 会分别报告目标和条件的变化，已验证完成或推进的结果排在前面。需要时点击「复制」，试写不会改动文件。
+1. **看当前目标。** 把光标停在一条证明指令上，空搜索框会按执行这条指令之前的目标排序。点搜索框右上方的调节按钮，可查看已有条件、切换索引范围或打开查询示例。如果已知 `f : P → Q` 和 `p : P`，目标是 `Q`，可以尝试 `exact f p`。
+2. **缩小范围。** 输入中文或英文用途、完整名称或简单模式会即时筛选本地结果。点击带箭头的目标可将 `x + 0 = x` 转为可编辑的 `⊢ ?x1 + 0 = ?x1`。按回车或点「查 Loogle」才会运行本机索引。试试 `"ne_of_lt", ⊢ _ ≠ _`。可用语法参考 [Loogle](https://loogle.lean-lang.org/)，插件仅接受常用的查询符号和名称。
+3. **比较写法。** 点开一条结果，查看推荐理由、完整类型和可能缺少的条件。点「试一步」或批量比较至多三种写法。切换下拉框可对照 `rw [← eq]` 和 `rw [eq] at known`。前者改目标，后者改条件。Lean 会分别报告目标和条件的变化，已验证完成或推进的结果排在前面。需要时点击「复制」，试写不会改动文件。
 4. **切换分支。** 光标移动时保留查询，重新评估目标和条件。验证只针对当时的步骤。切换位置或修改文件会清除旧验证结果。输入的检索词和光标附近代码都不会发送给在线搜索服务。
 
 默认勾选「仅查标准库」。取消勾选后，如果项目有已编译的 Mathlib 就建立本机索引，否则仍查标准库。首次建索引可能需要几分钟和超过 10 GB 内存，可随时取消。后续复用扩展缓存。最多取前 50 条索引命中在本机排序。Loogle 中的声明不一定已被当前文件导入。

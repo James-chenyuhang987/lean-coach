@@ -16,7 +16,7 @@ export interface LoogleMatch {
 type Context = Pick<LeanSnapshot, 'goals' | 'lemmas'>;
 type Hit = {name: string; type: string};
 type Entry = Pick<LoogleMatch, 'name' | 'source' | 'type' | 'purpose'> & {lemma?:LemmaInfo; hint?:string; weight:number};
-const usable = (s:string) => s.length <= 180 && safeName.test(s) &&
+export const usableLoogleName = (s:string) => s.length <= 180 && safeName.test(s) &&
   !/^(?:_|by|sorry|admit|sorryAx|fun|let|have|do|match|if|then|else)$/.test(s);
 
 // Small offline index of patterns. These shapes support finding a candidate,
@@ -197,7 +197,7 @@ function filters(query:string) {
     return (e:Entry,r?:Rule)=>{
       if(!r)return false;
       if(goal)return matches(pattern,r.conclusion,new Set(),new Map());
-      if(parts.length===1 && usable(parts[0]))return tokens(e.type??e.hint??'').includes(parts[0])
+      if(parts.length===1 && usableLoogleName(parts[0]))return tokens(e.type??e.hint??'').includes(parts[0])
         || [r.conclusion,...r.premises].some(expr=>mentions(expr,parts[0]));
       return [r.conclusion,...r.premises].some(expr=>contains(expr,pattern));
     };
@@ -329,7 +329,7 @@ export function rankLoogle(query:string,snapshot?:Context,hits:readonly Hit[]=[]
   const structured=/[",⊢?=+*≤≥≠<>∧∨↔→∈∣∩∪]|(?:^|\s)_(?:$|\s)/.test(q);
   const predicates=structured?filters(q):[];
   const entries=new Map<string,Entry>();
-  const put=(entry:Entry)=>{if(usable(entry.name))entries.set(entry.name,entry);};
+  const put=(entry:Entry)=>{if(usableLoogleName(entry.name))entries.set(entry.name,entry);};
   const words=new Set<string>();
   // A quoted substring must search the entire built-in glossary, even
   // when its matching names are outside lookup('')'s first thirty rows.
@@ -354,7 +354,7 @@ export function rankLoogle(query:string,snapshot?:Context,hits:readonly Hit[]=[]
     purpose:entries.get(lemma.name)?.purpose??'',source:lemma.local?'local':'project',weight:30});
   const seen=new Set<string>(), locals:Local[]=[];
   for(const h of [...goal?.hypotheses??[]].reverse()){
-    if(!usable(h.name)||seen.has(h.name))continue;
+    if(!usableLoogleName(h.name)||seen.has(h.name))continue;
     seen.add(h.name);
     const lemma=entries.get(h.name)?.lemma;
     const localInfo=lemma?.local?lemma:undefined;

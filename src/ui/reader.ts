@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { readingLayout } from '../core/readingLayout';
-import { readingAt, type ReadingView } from '../core/reading';
+import { readingAt, readingNeighbors, type ReadingView } from '../core/reading';
 import { LoogleSession } from '../core/loogleSession';
 import { t } from '../i18n';
 import type { ExperimentRunner } from '../lean/runner';
-import type { LeanSnapshot, Range } from '../core/types';
+import type { LeanSnapshot, Position, ProofTerm, Range } from '../core/types';
 import { readingHtml } from './readingHtml';
 import { searchLoogle } from '../lean/loogle';
 import { looglePath } from '../lean/looglePath';
@@ -26,7 +26,18 @@ export class ReadingPanel implements vscode.Disposable {
   private hints = new vscode.EventEmitter<void>();
   private documents = new WeakMap<vscode.TextDocument,ReturnType<typeof parse>>();
   private editor?: vscode.TextEditor;
-  private selection?: {doc:vscode.TextDocument;version:number;id:string;ranges:(Range|undefined)[]};
+  private marked?: vscode.TextEditor;
+  private lineMark = vscode.window.createTextEditorDecorationType({
+    isWholeLine:true, borderStyle:'solid', borderWidth:'0 0 0 2px',
+    borderColor:new vscode.ThemeColor('editorInfo.foreground'),
+    light:{backgroundColor:'#155f9e12'}, dark:{backgroundColor:'#80c2fc17'}
+  });
+  private partMark = vscode.window.createTextEditorDecorationType({
+    borderRadius:'3px', light:{backgroundColor:'#086b6028'}, dark:{backgroundColor:'#66d9c933'}
+  });
+  private selection?: {doc:vscode.TextDocument;version:number;id:string;ranges:(Range|undefined)[];
+    at:vscode.Position; previous?:Position; next?:Position; proofAt?:Position};
+  private term?: {doc:vscode.TextDocument;version:number;at:Position;result:Promise<ProofTerm>};
   private timer?: NodeJS.Timeout;
   private revision = 0;
   private busy = false;
@@ -43,7 +54,11 @@ export class ReadingPanel implements vscode.Disposable {
     this.panel.iconPath = vscode.Uri.joinPath(context.extensionUri,'assets','icon.png');
     this.loogle=new LoogleSession(board=>{void this.panel.webview.postMessage(board);},code=>vscode.env.clipboard.writeText(code));
     const hints = this.hints;
-    this.subscriptions.push(hints,
+    this.subscriptions.push(hints,this.lineMark,this.partMark,
+      this.panel.onDidChangeViewState(()=>{
+        if(!this.panel.visible)this.clearMarks();
+        else if(!this.marked)this.refresh();
+      }),
       vscode.languages.registerInlayHintsProvider(['lean4','lean'].map(language=>({language,scheme:'file'})),{
         onDidChangeInlayHints:hints.event,
         provideInlayHints:(doc,range)=>this.document(doc).layout.proofs.flatMap(proof=>{
@@ -85,6 +100,8 @@ export class ReadingPanel implements vscode.Disposable {
         if(msg.type==='search')this.loogle.open(msg.open===true);
         if(typeof msg.type==='string' && msg.type.startsWith('loogle'))void this.loogle.receive(msg);
         if(msg.type==='part'&&typeof msg.id==='string'&&Number.isInteger(msg.index))this.revealPart(msg.id,msg.index);
+        if(msg.type==='navigate'&&typeof msg.id==='string')void this.navigate(msg.id,msg.to);
+        if(msg.type==='kernel'&&typeof msg.id==='string')void this.inspectProof(msg.id);
       }),
       vscode.window.onDidChangeActiveTextEditor(editor=>{
         if(!editor)return;
@@ -129,7 +146,74 @@ export class ReadingPanel implements vscode.Disposable {
     this.panel.title=title();
     this.panel.webview.html=readingHtml(randomBytes(18).toString('base64'));
   }
-  invalidate(){ this.last=undefined; this.loogle.setContext({live:()=>false});this.refresh(); }
+  invalidate(){ this.last=undefined; this.term=undefined; this.loogle.setContext({live:()=>false});this.refresh(); }
+  private async inspectProof(id:string){
+    const reading=this.selection;
+    if(!reading?.proofAt || reading.id!==id || !vscode.workspace.isTrusted)return;
+    const {doc,version,proofAt:at}=reading;
+    const live=()=>!this.closed && this.ready && this.selection===reading && this.editor?.document===doc &&
+      doc.version===version && !doc.isClosed && vscode.workspace.isTrusted;
+    if(!live())return;
+    // The source and anchor always come from this editor, never the webview.
+    // A local explanation and its subsequent Lean snapshot share one request.
+    let entry=this.term;
+    if(!entry || entry.doc!==doc || entry.version!==version || entry.at.line!==at.line || entry.at.character!==at.character){
+      const result=this.runner(doc.uri).then(async (runner):Promise<ProofTerm>=>{
+        if(this.closed || doc.version!==version || doc.isClosed || !vscode.workspace.isTrusted ||
+            this.term?.result!==result)return {status:'unavailable'};
+        return runner.readProofTerm(doc.uri.toString(),this.document(doc).source,at);
+      }).catch(():ProofTerm=>({status:'unavailable'}));
+      this.term=entry={doc,version,at,result};
+    }
+    const proof=await entry.result;
+    if(proof.status==='unavailable' && this.term===entry)this.term=undefined;
+    if(live())void this.panel.webview.postMessage({type:'kernel',id,proof});
+  }
+  private clearMarks() {
+    if(this.marked && vscode.window.visibleTextEditors.includes(this.marked)){
+      this.marked.setDecorations(this.lineMark,[]);
+      this.marked.setDecorations(this.partMark,[]);
+    }
+    this.marked=undefined;
+  }
+  private mark(editor:vscode.TextEditor, at:vscode.Position, part?:Range) {
+    if(this.marked!==editor)this.clearMarks();
+    if(!this.panel.visible)return;
+    this.marked=editor;
+    editor.setDecorations(this.lineMark,[editor.document.lineAt(at.line).range]);
+    editor.setDecorations(this.partMark,part ? [new vscode.Range(part.start.line,part.start.character,part.end.line,part.end.character)] : []);
+  }
+  private async navigate(id:string, to:unknown) {
+    const current=this.selection, editor=this.editor;
+    if(!current || !editor || id!==current.id || editor.document!==current.doc || current.version!==current.doc.version)return;
+    const {doc,version}=current;
+    const {at}=current;
+    if(!editor.selection.active.isEqual(at))return;
+    const {layout}=this.document(doc);
+    let target:Position|undefined;
+    if(to==='proofs'){
+      const items=layout.proofs.map(proof=>({
+        label:proof.name,
+        description:t('第 ','Lines ')+(proof.line+1)+'–'+(proof.endLine+1)+t(' 行',''),
+        detail:doc.lineAt(proof.line).text.trim().slice(0,140),
+        proof
+      }));
+      const picked=await vscode.window.showQuickPick(items,{placeHolder:t('跳到本文件中的证明','Go to a proof in this file'),matchOnDetail:true});
+      if(!picked || this.closed || this.editor!==editor || doc.isClosed || doc.version!==version ||
+          !editor.selection.active.isEqual(at) || !vscode.window.visibleTextEditors.includes(editor))return;
+      const {proof}=picked;
+      if(at.line>=proof.line && at.line<=proof.endLine)return;
+      const line=layout.statements.find(s=>s.line>proof.line&&s.line<=proof.endLine)?.line ?? proof.line;
+      target={line,character:doc.lineAt(line).firstNonWhitespaceCharacterIndex};
+    }else if(to==='previous'||to==='next'){
+      target=current[to];
+    }
+    if(!target)return;
+    const pos=new vscode.Position(target.line,target.character);
+    editor.selection=new vscode.Selection(pos,pos);
+    editor.revealRange(new vscode.Range(pos,pos),vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+    this.refresh();
+  }
   private revealPart(id:string, index:number){
     const current=this.selection;
     if(!current||id!==current.id||current.doc.version!==current.version)return;
@@ -151,6 +235,7 @@ export class ReadingPanel implements vscode.Disposable {
     if(!this.ready||this.closed)return;
     const editor=this.editor;
     if(!editor||editor.document.isClosed){
+      this.clearMarks();
       void this.panel.webview.postMessage({type:'read',view:this.nextView,location:'',summary:t('打开 Lean 文件，把光标放在要读的语句上。','Open a Lean file and place your cursor on a statement.'),parts:[],kernel:[],facts:[]});
       this.nextView=undefined;
       this.loogle.setContext({live:()=>!this.closed&&this.ready&&revision===this.revision});
@@ -159,6 +244,7 @@ export class ReadingPanel implements vscode.Disposable {
     const doc=editor.document;
     const {version,source,lines,layout}=this.document(doc);
     const at=editor.selection.active;
+    const {previous,next,sequence}=readingNeighbors(layout,lines,at);
     const live=()=>!this.closed&&this.ready&&revision===this.revision&&version===doc.version&&!doc.isClosed;
     const searchContext=(step?:LeanSnapshot,waiting=false)=>{
       if(!live())return;
@@ -187,11 +273,15 @@ export class ReadingPanel implements vscode.Disposable {
     const show=(step?:LeanSnapshot,loading=false)=>{
       if(!live())return;
       const reading=readingAt(layout,lines,at,step);
-      const {summary,parts,example,activePart,kernel,facts,ranges}=reading;
+      const {summary,parts,example,activePart,kernel,facts,transition,ranges}=reading;
       const location=path.basename(doc.fileName)+' · '+t('第 ','Line ')+(at.line+1)+t(' 行','');
       const id=String(revision)+(step?'-lean':'-local');
-      this.selection={doc,version,id,ranges};
-      void this.panel.webview.postMessage({type:'read',id,view:this.nextView,location,summary,parts,example,activePart,kernel,facts});
+      this.selection={doc,version,id,ranges,at,previous,next,proofAt:reading.proofAt};
+      if(reading.statement)this.mark(editor,at,activePart===undefined ? undefined : ranges[activePart]);
+      else this.clearMarks();
+      const navigation={previous:previous!==undefined,next:next!==undefined,proofs:!!layout.proofs.length,sequence};
+      const inspectProof=!!reading.proofAt && vscode.workspace.isTrusted;
+      void this.panel.webview.postMessage({type:'read',id,view:this.nextView,location,navigation,summary,parts,example,activePart,kernel,inspectProof,facts,transition});
       this.nextView=undefined;
       searchContext(step,loading&&!!reading.statement&&vscode.workspace.isTrusted);
       return reading;

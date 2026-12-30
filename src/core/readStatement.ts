@@ -7,7 +7,7 @@ type Context = Record<string, string>;
 // Keep slices of the original source for highlighting. Only divide at the outer
 // level: e.g. the comma in a pair or the semicolon in a nested proof stays put.
 function separators(s: string, pattern: RegExp) {
-  const tokens = new RegExp(String.raw`"(?:\\.|[^"\\])*(?:"|$)|«[^»]*(?:»|$)|[()\[\]{}⟨⟩⦃⦄]|(${pattern.source})`, 'gu');
+  const tokens = new RegExp(String.raw`"(?:\\.|[^"\\])*(?:"|$)|«[^»]*(?:»|$)|'(?:\\.|[^'\\])'|[()\[\]{}⟨⟩⦃⦄]|(${pattern.source})`, 'gu');
   const out: { at: number; op: string }[] = [];
   let level = 0;
   for (const m of s.matchAll(tokens)) {
@@ -19,9 +19,28 @@ function separators(s: string, pattern: RegExp) {
   return out;
 }
 
+/** Offsets into a comment-masked statement. Keep the declaration and its
+ * inline proof separate, but skip the operators when stepping through tactics. */
+export function readingBreaks(code: string) {
+  const stops = [0];
+  if (!code.includes(';') && !code.includes('by')) return stops;
+  for (const {at, op} of separators(code, /:=\s*by(?=\s)|<;>|;/)) {
+    const start = at + op.length;
+    const next = code.slice(start).search(/\S/u);
+    if (next >= 0 && !/^(?:<;>|;)/.test(code.slice(start + next))) stops.push(start + next);
+  }
+  return stops;
+}
+
 function cut(s: string, pattern: RegExp) {
   const mark = separators(s, pattern).at(0);
   return mark && { ...mark, left: s.slice(0, mark.at).trim(), right: s.slice(mark.at + mark.op.length).trim() };
+}
+
+/** Position of the outer value, ignoring := in parameters, strings and attributes. */
+export function proofBodyOffset(header:string) {
+  const assignment=cut(header,/:=/);
+  if(assignment)return header.length-assignment.right.length;
 }
 
 function split(s: string, pattern: RegExp) {
@@ -81,12 +100,12 @@ function say(s: string, depth = 0): string {
   return typeName(s);
 }
 
-function read(code: string, env: Context, depth: number): Reading {
+function read(code: string, env: Context, depth: number, activeTactic?:string): Reading {
   const parts: Part[] = [];
   const add = (code: string, text: string) => { if (code) parts.push({ code, text }); };
   const finish = (summary: string, example?: string): Reading => ({ summary, parts, ...(example ? { example } : {}) });
   const local = (name: string) => Object.hasOwn(env, name) ? env[name] : undefined;
-  const nested = (s: string, context = env) => read(s, context, depth + 1);
+  const nested = (s: string, context = env) => read(s, context, depth + 1, activeTactic);
   if (!code || depth > 8 || code.length > 8000)
     return finish(t('选中一条较短的 Lean 语句，可以逐段阅读。', 'Select a shorter Lean statement to read its parts.'));
 
@@ -191,7 +210,9 @@ function read(code: string, env: Context, depth: number): Reading {
     for (const { at, op } of [...chain, { at: code.length, op: '' }]) {
       const action = code.slice(start, at).trim();
       if (action) {
-        const result = nested(action);
+        // The live context belongs to one tactic. A preceding rewrite or
+        // introduction can change the meaning of a name on the same line.
+        const result = nested(action,activeTactic && activeTactic!==action ? {} : env);
         add(action, result.summary);
         summaries.push(result.summary);
       }
@@ -352,6 +373,6 @@ function read(code: string, env: Context, depth: number): Reading {
     : head === 'rfl' ? t('例如，等式 2 + 1 = 3 的左边能算成右边。','For example, the left side of 2 + 1 = 3 computes to the right side.') : undefined);
 }
 
-export function readStatement(code: string, env: Context = {}): Reading {
-  return read(code.trim(), env, 0);
+export function readStatement(code: string, env: Context = {}, activeTactic?:string): Reading {
+  return read(code.trim(), env, 0, activeTactic);
 }

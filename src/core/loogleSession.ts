@@ -77,6 +77,7 @@ interface Row extends LoogleMatch {
 export interface SearchBoard {
   type:'loogle';
   id:number;
+  contextId:number;
   query:string;
   target?:string;
   pattern?:string;
@@ -122,6 +123,7 @@ export class LoogleSession {
   private stdOnly=true;
   private revision=0;
   private viewId=0;
+  private contextId=0;
   private count=6;
   private timer?:ReturnType<typeof setTimeout>;
   private abort?:AbortController;
@@ -145,6 +147,7 @@ export class LoogleSession {
   }
   private cancelFind() { this.abort?.abort(); this.abort=undefined; this.result=undefined; }
   setContext(next:SearchContext) {
+    ++this.contextId;
     if (this.context.document!==next.document) this.cancelFind();
     this.reset();
     this.known.clear();this.checks.clear();this.count=6;
@@ -187,7 +190,7 @@ export class LoogleSession {
     const options=rows.filter(r=>r.trials.length);
     const first=options.length===1 ? options[0].trials : options.map(r=>r.trials[0]);
     this.compare=first.filter(code=>!this.checks.has(code)).slice(0,Math.min(3,limit??3));
-    this.send({type:'loogle',id:++this.viewId,query:this.query,stdOnly:this.stdOnly,rows,target:goal?.type,pattern:goal&&goalPattern(goal),
+    this.send({type:'loogle',id:++this.viewId,contextId:this.contextId,query:this.query,stdOnly:this.stdOnly,rows,target:goal?.type,pattern:goal&&goalPattern(goal),
       hypotheses:goal?.hypotheses.map(({name,type})=>({name,type}))??[],more:rows.length<list.length,
       compare:this.compare.length,finding:!!this.abort,checking:this.checking,resolving:this.resolving,
       waiting:!!waiting,notice:engineNote(this.result),suggestions:this.result?.suggestions,copied:this.copied});
@@ -254,7 +257,10 @@ export class LoogleSession {
     if(message.type==='loogleQuery'||message.type==='loogleFind'){
       if(typeof message.query!=='string'||message.query.length>512)return;
       const stdOnly=message.stdOnly??this.stdOnly;
-      if(message.query!==this.query||stdOnly!==this.stdOnly){
+      // Selecting a hypothesis is a local lookup even if the library was
+      // previously searched for the exact same name.
+      if(message.query!==this.query||stdOnly!==this.stdOnly||
+          (message.type==='loogleQuery'&&(this.result||this.abort))){
         this.stdOnly=stdOnly;
         this.reset();this.cancelFind();this.query=message.query;this.count=6;this.update();
       }

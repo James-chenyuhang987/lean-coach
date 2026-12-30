@@ -1009,6 +1009,57 @@ private def withReadingTree (position : Lsp.Position)
 def readStep (p : PositionParams) : RequestM (RequestTask Json) :=
   withReadingTree p.pos readingCore
 
+private def describeProofTerm (value expected : Expr) : MetaM Json := do
+  let target ← instantiateMVars expected
+  let proof ← instantiateMVars value
+  if target.hasExprMVar || proof.hasExprMVar || !(← isProp target) then return Json.null
+  if (← hasSorryDependency proof) || (← hasSorryDependency target) then
+    return obj [("status", str "admitted")]
+  let actual ← instantiateMVars (← inferType proof)
+  if actual.hasExprMVar || !(← isDefEq actual target) then return Json.null
+  let body ← withOptions (fun o => (o.setBool `pp.proofs true).set `pp.maxSteps (1500 : Nat)) (pretty proof)
+  let expectedText ← pretty target
+  let actualText ← pretty actual
+  if expectedText.length > 2400 || actualText.length > 2400 then return Json.null
+  let fields := [("status", str "matched"), ("expected", str expectedText), ("actual", str actualText)]
+  if body.length > 3000 then return obj fields
+  let mut references := #[]
+  for n in proof.getUsedConstants do
+    if references.size >= 64 then break
+    let name := n.toString
+    if name.length <= 180 then references := references.push name
+  return obj (("term", str body) :: ("references", toJson references) :: fields)
+
+-- The reader points at the first token after the declaration's :=. Never
+-- substitute a nested 'have' proof for a missing outer term.
+@[server_rpc_method]
+def readProofTerm (p : PositionParams) : RequestM (RequestTask Json) :=
+  withReadingTree p.pos fun fm cmd tree pos diagnostics => do
+    if diagnostics.any (fun d => d.severity? == some Lsp.DiagnosticSeverity.error &&
+        contains cmd (fm.lspPosToUtf8Pos d.range.start)) then
+      return obj [("status", str "error")]
+    let whole (stx : Syntax) := originalSyntax stx && stx.getPos? == some pos &&
+      stx.getTailPos? == cmd.getTailPos?
+    let block := tree.foldInfo (fun ci info best => match info with
+      | .ofTacticInfo ti =>
+        if whole ti.stx && ti.stx.isOfKind ``Parser.Term.byTactic
+        then some (ci, ti) else best
+      | _ => best) none
+    if let some (ci, ti) := block then
+      let [goal] := ti.goalsBefore | return Json.null
+      let some decl := ti.mctxBefore.findDecl? goal | return Json.null
+      return ← ({ci with mctx := ti.mctxAfter}).runMetaM decl.lctx do
+        describeProofTerm (mkMVar goal) decl.type
+    let term := tree.foldInfo (fun ci info best =>
+      match info with
+      | .ofTermInfo ti =>
+        if whole ti.stx && ti.expectedType?.isSome && best.isNone then some (ci, ti) else best
+      | _ => best) none
+    let some (ci, ti) := term | return Json.null
+    ci.runMetaM ti.lctx do
+      let some expected := ti.expectedType? | return Json.null
+      describeProofTerm ti.expr expected
+
 -- A local proof introduced by "have" is stored as a free variable, even
 -- when its value was sorry. Track the corresponding earlier assignments
 -- by local identity so shadowing or an unrelated later sorry is harmless.

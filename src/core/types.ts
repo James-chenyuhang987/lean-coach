@@ -4,6 +4,9 @@ export interface Diagnostic { range: Range; message: string; severity?: number; 
 export type ErrorFamily = 'rw_failure' | 'apply_exact_type_mismatch' | 'simp_unsolved_goals' | 'induction_weak_hypothesis' | 'algebra_failure';
 export interface Hypothesis { name: string; type: string; value?: string; form?: string }
 export interface Goal { id: string; type: string; hypotheses: Hypothesis[] }
+export type ProofTerm =
+  | {status:'matched'; expected:string; actual:string; term?:string; references?:string[]}
+  | {status:'error'|'admitted'|'unavailable'};
 export interface Binder { name: string; kind: 'explicit' | 'implicit' | 'instance'; type: string }
 export interface LemmaInfo { name: string; type: string; binders: Binder[]; conclusion: string; lhs?: string; rhs?: string; local: boolean; hasSorry?: boolean }
 export interface LeanSnapshot {
