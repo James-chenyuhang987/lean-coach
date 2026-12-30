@@ -8,6 +8,7 @@ import { findProject } from './lean/environment';
 import { contains, declarationHeader, hasPlaceholder, maskSource, offsetAt, sliceRange } from './lean/source';
 import { classify, diagnose, loadRules } from './core/rules';
 import { debugCandidates } from './core/mil';
+import { completeApply, completionId, upstreamApply } from './core/incompleteApply';
 import { composeHint, clearHintValidationCache } from './core/hints';
 import { lessonFor, isStarter, retryCue } from './core/lesson';
 import { diagnosticHint } from './core/diagnostic-hints';
@@ -369,8 +370,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     const snap = s.snapshot, range = s.tacticRange, repair = recommended(s.checks);
     if (!snap || !range || !repair || repair.block || s.finished || snap.documentVersion !== s.version ||
         snap.facts.stateSelection === 'after-unsolved' || snap.facts.directTermProof || Number(snap.facts.rwRuleCount) > 1 ||
-        range.start.line !== range.end.line || /[\r\n]/.test(repair.code) ||
-        sliceRange(s.source, range).trim() !== snap.tactic.trim()) return;
+        /[\r\n]/.test(repair.code)) return;
+    if (repair.candidate === completionId) {
+      const edit = completeApply(snap)?.replacement;
+      if (edit && repair.declarationPassed === true && edit.text === repair.code && sliceRange(s.source,edit.range) === 'apply')
+        return {range:edit.range,code:edit.text};
+      return;
+    }
+    if (range.start.line !== range.end.line || sliceRange(s.source, range).trim() !== snap.tactic.trim()) return;
     return { range, code: repair.code };
   }
   async function applyRepair(version: number) {
@@ -527,8 +534,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
     const signal = s.abort.signal;
     try {
       s.runner = await getRunner(vscode.Uri.parse(s.uri));
-      const snapshot = await s.runner.snapshot(s.uri, s.source, s.version, s.position, selected, signal);
+      const runner = s.runner;
+      const pointed = await runner.snapshot(s.uri, s.source, s.version, s.position, selected, signal);
       if (!current(s, signal)) return;
+      let budget = settings(vscode.Uri.parse(s.uri)).maxCandidates;
+      const earlier = await upstreamApply(pointed,
+        at => runner.snapshot(s.uri,s.source,s.version,at,undefined,signal),
+        { experiment: (snapshot,candidate,abort) => {
+          // A failed replay also counts against the candidate limit.
+          budget--;
+          return runner.experiment(snapshot,candidate,abort);
+        } }, signal
+      ).catch(error => {
+        if (!signal.aborted) output.appendLine('Checking the preceding apply failed: '+String(error));
+        return undefined;
+      });
+      if (!current(s, signal)) return;
+      const snapshot = earlier?.snapshot ?? pointed;
       s.snapshot = snapshot; s.tacticRange = snapshot.tacticRange; s.declarationRange = snapshot.declarationRange;
       if (snapshot.tacticRange) {
         s.position = new vscode.Position(snapshot.tacticRange.start.line, snapshot.tacticRange.start.character);
@@ -540,12 +562,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
         s.finished = true; s.abort.abort(); return;
       }
       const signature = classify(snapshot);
-      const candidates = debugCandidates(snapshot, signature, settings(vscode.Uri.parse(s.uri)).maxCandidates);
+      const candidates = earlier ? [earlier.candidate] : debugCandidates(snapshot, signature, budget);
       const evidence = [];
       for (const [index, candidate] of candidates.entries()) {
         if (!current(s, signal)) return;
         simple(s, 'analyzing', `正在用 Lean 检查第 ${index + 1} / ${candidates.length} 项对照实验。`);
-        evidence.push(await s.runner.experiment(snapshot, candidate, signal));
+        evidence.push(earlier?.result ?? await runner.experiment(snapshot, candidate, signal));
       }
       if (!current(s, signal)) return;
       const diagnosis = signature ? diagnose(snapshot, signature, evidence, rules) : undefined;
@@ -554,11 +576,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ anal
       if (s.contextKey && s.contextKey !== key) {
         target = restartAtSnapshot(s, snapshot);
       }
-      target.checks = evidence.map((result, i) => ({ ...result, code: candidates[i].code, block: !!candidates[i].replacement }));
+      target.checks = evidence.map((result, i) => ({ ...result, code: candidates[i].code,
+        block: !!candidates[i].replacement && candidates[i].id !== completionId }));
       target.entry = record(mine.memory, key, snapshot, diagnosis);
       if (target.entry) { mine.save(); sidebar.refresh(); }
       target.contextKey = key; target.diagnosis = diagnosis;
-      target.diagnostic = snapshot.diagnostic.message;
+      target.diagnostic = snapshot.diagnostic.message + (snapshot.relatedDiagnostic ? '\n\n' + snapshot.relatedDiagnostic.message : '');
       target.lessonVersion ??= target.version;
       target.experiments += evidence.length;
       target.timeouts += evidence.filter(e => e.status === 'timeout').length;

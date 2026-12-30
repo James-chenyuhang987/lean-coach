@@ -1,4 +1,5 @@
 import { generateCandidates } from './candidates';
+import { completeApply } from './incompleteApply';
 import type { AnalysisSnapshot, Candidate, ErrorSignature } from './types';
 
 // Index the goal by Lean's elaborated constants. These labels guide candidate selection only. In particular, ∣, Even and membership can all reduce to ∃.
@@ -101,6 +102,8 @@ export function milIssue(s: AnalysisSnapshot): MilIssue | undefined {
 /** Keep the established experiments and share their total budget. Only the
  * local Lean runner can promote a proposed step to a displayed repair. */
 export function debugCandidates(s: AnalysisSnapshot, signature: ErrorSignature | undefined, budget: number): Candidate[] {
+  const completion = completeApply(s);
+  if (completion) return budget > 0 ? [completion] : [];
   const base = signature ? generateCandidates(s,signature,budget) : [];
   const issue = milIssue(s);
   const goal = s.goals[0];

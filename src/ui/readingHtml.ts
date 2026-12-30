@@ -14,10 +14,11 @@ const tabs = [
 export function readingHtml(nonce: string): string {
   if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(nonce)) throw new Error('Invalid webview nonce');
   const language = t('切换语言 · English', 'Switch language · 中文');
+  const kernelTip = t('查看光标所在的整篇证明', 'Explore the proof at the cursor');
   const buttons = tabs.map(([key, label]) => `
     <button id="tab-${key}" role="tab" aria-controls="${key}" aria-selected="${key === 'proof'}"
       lang="en" tabindex="${key === 'proof' ? 0 : -1}">
-      <span class="ticks" aria-hidden="true">${'<i></i>'.repeat(7)}</span>${label}
+      <span class="ticks" aria-hidden="true">${'<i></i>'.repeat(7)}</span>${key === 'origin' ? '<span class="kernel-light" aria-hidden="true">💡</span>' : ''}${label}
     </button>`).join('');
   return `<!DOCTYPE html>
 <html lang="${locale()}"><head>
@@ -37,6 +38,10 @@ export function readingHtml(nonce: string): string {
 }
 #views button:is(:hover,[data-peak]) { color:var(--ink) }
 #views button[data-peak] { font-weight:600 }
+#views .kernel-light {
+  display:inline-block; margin-right:2px; font-size:clamp(14px,4.6vw,19px);
+  line-height:1; vertical-align:-.1em; pointer-events:none;
+}
 #views button[data-peak]::after {
   content:''; position:absolute; inset:auto 2px 0; height:28px; border-radius:18px;
   border:1px solid var(--edge); box-shadow:0 2px 9px var(--vscode-widget-shadow,transparent);
@@ -102,6 +107,8 @@ const el = id => document.getElementById(id);
 const views = ${JSON.stringify(tabs.map(([key]) => key))};
 const ruler = el('views');
 const buttons = views.map(view => el('tab-' + view));
+const kernelTip = ${JSON.stringify(kernelTip)};
+el('tab-origin').title = kernelTip;
 let selected = 'proof';
 let hasFacts = false;
 function preview(index) {
@@ -192,6 +199,7 @@ window.addEventListener('message', ({data}) => {
   el('exampleText').textContent = data.example || '';
   el('kernel').replaceChildren(...data.kernel.map(line => text('p',line)));
   el('noKernel').hidden = data.kernel.length > 0;
+  el('tab-origin').title = data.kernel.length ? kernelTip + ' · ' + data.kernel[0] : kernelTip;
   hasFacts = data.facts.length > 0;
   el('factList').replaceChildren(...data.facts.map(line => text('pre',line)));
   select(data.view);

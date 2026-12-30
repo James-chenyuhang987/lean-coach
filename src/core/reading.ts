@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { maskComments } from '../lean/mask';
+import { followingApply } from './incompleteApply';
 import { readStatement } from './readStatement';
 import { readingLayout } from './readingLayout';
 import type { LeanSnapshot, Position, Range } from './types';
@@ -29,7 +30,27 @@ function focus(ranges: (Range | undefined)[], at: Position) {
   return ranges.reduce<number | undefined>((n, r, i) => r && before(r.start) ? i : n, undefined);
 }
 
-function describeStep(code: string, step?: LeanSnapshot) {
+// Lean can read the next tactic as the term supplied to apply. The source-only
+// layout still sees two statements. Show both only when Lean reports that span.
+function joinedApply(at: Position, step?: LeanSnapshot) {
+  const span = step?.tacticRange;
+  if (!step?.facts.readingError || !span || span.end.line !== span.start.line + 1 ||
+      at.line < span.start.line || at.line > span.end.line) return;
+  const next = followingApply(step.tactic);
+  if (!next) return;
+  const line = span.start.line + 1;
+  const keyword = next.split(/\s+/,1)[0];
+  const summary = t(
+    `Lean 把这两行读成了一步。第 ${line} 行的 apply 在等一个引理，所以它把下一行的 ${keyword} 当成了名字。`,
+    `Lean read both lines as one step. The apply on line ${line} expects a lemma, so Lean read the next ${keyword} as a name.`);
+  const parts = [
+    { code:'apply', text:t('如果想分两步写，在这里补上引理名。','To write two steps, add a lemma name here.') },
+    { code:next, text:t('补好上一行，再检查这一步。','Recheck this step after fixing the previous line.') }
+  ];
+  return {summary, parts, ranges:locate(maskComments(step.tactic),span.start,parts), example:undefined};
+}
+
+function describeStep(code: string, step?: LeanSnapshot, explainedError = false) {
   const facts: string[] = [];
   const data = step?.facts;
   if (data && typeof data.readingTerm === 'string' && typeof data.readingType === 'string') {
@@ -42,7 +63,7 @@ function describeStep(code: string, step?: LeanSnapshot) {
   const goal = step.goals[0];
   facts.push(t('这一步之前　⊢ ', 'Before this step　⊢ ') + goal.type);
   if (data?.readingError) {
-    facts.push(t('这一步有报错，以上讲解说明写法的用途。', 'This step has an error. The explanation describes its intended use.'));
+    if (!explainedError) facts.push(t('这一步有报错，以上讲解说明写法的用途。', 'This step has an error. The explanation describes its intended use.'));
   } else if (step.goalsAfter && !/\b(?:sorry|admit)\b/.test(step.tactic)) {
     const next = step.goalsAfter;
     const changes = next[0]?.hypotheses.filter(h => !goal.hypotheses.some(p => p.name === h.name && p.type === h.type)) ?? [];
@@ -63,11 +84,12 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
     for (const h of step?.goalsAfter?.[0]?.hypotheses ?? []) env[h.name] = h.type;
   }
   const code = statement?.code ?? '';
-  const facts = describeStep(code,step);
-  const explanation = code ? readStatement(code, env) : {
+  const joined = joinedApply(at,step);
+  const facts = describeStep(code,step,!!joined);
+  const explanation = joined ?? (code ? readStatement(code, env) : {
     summary: t('把光标放在一条 Lean 语句上，就能看到它的含义。','Move the cursor to a Lean statement to see what it means.'),
     parts: [], example: undefined
-  };
+  });
   // Specialize a few generic instructions using the actual local transition.
   // Never assume e.g. that every use of constructor produces two goals.
   const action = code.replace(/^(?:·\s*)+/, '');
@@ -100,7 +122,7 @@ export function readingAt(layout: Layout, lines: string[], at: Position, step?: 
   // fragments in source order, never by searching the whole file by name.
   const first = statement?.line ?? at.line;
   const leading = maskComments(lines[first] ?? '').indexOf(code.split('\n',1)[0]);
-  const ranges = locate(code, {line:first, character:Math.max(0,leading)}, explanation.parts);
+  const ranges = joined?.ranges ?? locate(code, {line:first, character:Math.max(0,leading)}, explanation.parts);
   const kernel: string[] = [];
   if (proof) {
     const header = layout.statements.find(s => s.line === proof.line)!;

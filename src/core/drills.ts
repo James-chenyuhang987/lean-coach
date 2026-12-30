@@ -24,6 +24,7 @@ function drill(given:string, goal:string, answer:string, distractor:string, hint
 
 // The exact text shown to the learner also forms the Lean regression suite.
 export const drills: Record<DrillKey, ReturnType<typeof drill>> = {
+  incompleteApply: drill('{α : Type} [Lattice α] (a b c : α) (h : a ≤ b) (k : a ≤ c)','a ≤ b ⊓ c','apply le_inf <;> assumption','apply inf_le_left','哪个引理能把右边的 ⊓ 拆成两个目标？','le_inf 让你分别证明 a ≤ b 和 a ≤ c，刚好可以用 h 和 k。'),
   side: drill('(n : ℕ)','0 + n = n','rw [Nat.zero_add]','rw [Nat.add_zero]','零在加号的哪一边？','zero_add 匹配左边的零。'),
   direction: drill('(a b : ℕ) (h : a = b) (ha : a = 0)','b = 0','rw [← h, ha]','rw [h, ha]','目标中只有 b。','先把 b 换成 a，再用 ha。'),
   pattern: drill('(a b : ℕ) (h : a = b) (ha : a = 0)','b = 0','rw [h] at ha; exact ha','rw [h]; exact ha','要替换的 a 在哪个条件里？','at ha 把改写限定在 ha 中。'),

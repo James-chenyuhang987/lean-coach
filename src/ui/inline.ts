@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import { t } from '../i18n';
 
 export const inspectTitle = () => t('Lean Coach：诊断报错','Lean Coach: Diagnose Error');
-export const inlineIcon = '✦';
+// VS Code controls inlay font size. Use a full-width sparkle and keep both
+// narrow spaces in the same link so clicks beside the glyph also work.
+export const inlineIcon = '\u202f✨\u202f';
 
 const isSummary = (d: vscode.Diagnostic) => /^unsolved goals?\b/i.test(d.message.trimStart());
 

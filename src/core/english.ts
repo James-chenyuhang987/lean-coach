@@ -3,6 +3,7 @@ import type { DrillKey, Variant } from './drills';
 
 // Stable diagnostic IDs keep both languages tied to the same Lean checks and memory.
 export const diagnoses: Record<Issue, [title: string, explanation: string]> = {
+  incompleteApply: ['Missing lemma after apply', 'Lean read the next tactic as the argument to apply. Supply a lemma on the preceding line.'],
   side: ['Wrong side of the operation', 'The rule expects a term on the other side. Check the position of zero, one or the parentheses.'],
   pattern: ['No matching term', 'Lean cannot find the expression to replace. Check the parentheses, arguments and where the rewrite runs.'],
   direction: ['Rewrite direction reversed', 'The rule is facing the wrong way. Add or remove ← to use the equality in reverse.'],
@@ -62,6 +63,7 @@ export const variants: Record<Variant, [string,string]> = {
 };
 
 export const feedback: Record<DrillKey, [hint: string, explanation: string]> = {
+  incompleteApply:['Which lemma splits a meet on the right into two goals?', 'le_inf asks for a ≤ b and a ≤ c. Both are already hypotheses.'],
   side:['Which side of + has the zero?', 'zero_add matches zero on the left.'],
   direction:['Only b appears in the goal.', 'Replace b with a first, then use ha.'],
   pattern:['Which hypothesis contains a?', 'at ha restricts the rewrite to ha.'],

@@ -32,7 +32,7 @@ export async function run(): Promise<void> {
   const icons = async () => {
     const range = new vscode.Range(document.positionAt(0),document.positionAt(document.getText().length));
     const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>('vscode.executeInlayHintProvider', document.uri, range);
-    return hints.filter(h => Array.isArray(h.label) && h.label[0].value === '✦');
+    return hints.filter(h => Array.isArray(h.label) && h.label[0].value.trim() === '✨');
   };
   const iconAt = async (line: number) => {
     for (let i=0;i<25;i++) {
@@ -230,6 +230,29 @@ export async function run(): Promise<void> {
   await iconAt(5);
   assert.deepEqual((await icons()).map(h=>h.position.line).sort(),[3,5]);
   console.log('PASS lattice screenshots: ap and apply antisymm, neighboring errors stay separate');
+  const joined = lattice+'apply le_antisymm\n\n  apply -- keep this comment\n  apply inf_le_right\n  apply inf_le_left\n  apply le_inf\n  apply inf_le_right\n  apply inf_le_left\n';
+  await setSource(joined);
+  await waitFor(()=>vscode.languages.getDiagnostics(document.uri).some(d=>d.range.start.line===6 && /Unknown identifier `apply`/i.test(d.message)), 'joined apply diagnostic');
+  for (const line of [6,7]) {
+    const action = await iconAt(line);
+    await vscode.commands.executeCommand(action.command,...(action.arguments ?? []));
+    const view = api.getView()!;
+    assert.equal(view.debug?.issue,'incompleteApply',JSON.stringify(view));
+    assert.equal(view.source?.line,6);
+    assert.equal(view.checks?.length,1);
+    assert.equal(view.checks[0].code,'apply le_inf');
+    assert.equal(view.checks[0].declarationPassed,true);
+    assert(view.canApply);
+    if (line===7) assert(view.originalDiagnostic?.includes('inf_le_left'));
+    assert.equal(document.getText(),joined);
+  }
+  await vscode.commands.executeCommand('leanCoach.applyRepair',document.version-1);
+  assert.equal(document.getText(),joined);
+  await vscode.commands.executeCommand('leanCoach.applyRepair',document.version);
+  assert.equal(document.getText(),joined.replace('apply --','apply le_inf --'));
+  await waitFor(()=>api.getView()?.proofCompleted===true,'only the bare apply changed and the original proof passed');
+  await waitFor(()=>!vscode.languages.getDiagnostics(document.uri).some(d=>d.severity===vscode.DiagnosticSeverity.Error),'both red lines cleared');
+  console.log('PASS both lattice error icons trace the missing lemma, keep the following lines and verify the full proof');
   const setError = 'import Mathlib\nexample (s t : Set ℕ) (x : ℕ) (ht : x ∈ t) : x ∈ s ∪ t := by\n  exact ht\n';
   await setSource(setError);
   const sourceEditor = vscode.window.activeTextEditor!;

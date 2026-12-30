@@ -5,11 +5,11 @@
 ## English quick start
 
 1. Open a trusted local Lake project with the Lean 4 extension, the project's Lean toolchain and its dependencies installed.
-2. Hold **Cmd** on macOS or **Ctrl** on Windows and Linux and click **✦** at the end of an error line. You can also use **Quick Fix → Lean Coach: Diagnose Error**.
+2. Hold **Cmd** on macOS or **Ctrl** on Windows and Linux and click **✨** at the end of an error line. You can also use **Quick Fix → Lean Coach: Diagnose Error**.
 3. Open **Why did this fail?** for a local explanation. When Lean verifies a fix, review the change and select **Apply fix** if available. Use **Find a lemma** to search by name or purpose, such as `commutative addition`.
 4. **Ask AI to explain** is optional. Only an explicit request sends nearby code, the goal and the error to your configured model. Depending on your preferences, it may also include a suggested fix and counts of similar errors.
 
-To read working code, choose **Beginner mode (preview)** in the Lean Coach sidebar. Move the cursor to a statement for a plain-language explanation, then click a part to select it in the editor. Cmd/Ctrl-click the 💡 on a proof's first line to open **Lean Kernel**. **Loogle Search** ranks results by your goal and available hypotheses. Compare proposed steps with Lean without editing the proof. Type to filter locally or press Enter to run a compatible local Loogle executable. Standard library only is on by default. Turn it off to include an installed Mathlib. The first index build can take several minutes and over 10 GB of memory.
+To read working code, choose **Beginner mode (preview)** in the Lean Coach sidebar. Move the cursor to a statement for a plain-language explanation, then click a part to select it in the editor. Click **💡 Lean Kernel** at the top of the panel to explore the current proof, or Cmd/Ctrl-click the 💡 on its first line. **Loogle Search** ranks results by your goal and available hypotheses. Compare proposed steps with Lean without editing the proof. Type to filter locally or press Enter to run a compatible local Loogle executable. Standard library only is on by default. Turn it off to include an installed Mathlib. The first index build can take several minutes and over 10 GB of memory.
 
 Under **Settings → Auto Update**, choose the VS Code default or hourly checks for stable Lean Coach updates. **Check for Updates** shows the version running in this window. Reload when ready to use an installed update.
 
@@ -24,7 +24,9 @@ To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: 
 
 ## 打开诊断面板
 
-按住 **⌘**（Windows / Linux 用 **Ctrl**）点击报错行末的 **✦**，打开 Lean Coach。输入时图标会暂时收起，同一行只显示一次。
+按住 **⌘**（Windows / Linux 用 **Ctrl**）点击报错行末的 **✨**，打开 Lean Coach。输入时图标会暂时收起，同一行只显示一次。
+
+![初学者模式下证明首行的灯泡与报错行末的闪光图标](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Inline-actions.png)
 
 如果关闭了 VS Code 的内嵌提示，把光标放在红线上，按 **⌘.**（Windows / Linux 用 **Ctrl+.**），选 **Lean Coach：诊断报错**。
 
@@ -40,7 +42,7 @@ To switch languages, click **EN** or **中** in the panel, or run **Lean Coach: 
 在侧栏选择 **初学者模式（预览）**，打开本地 Lean 文件。正确的证明也能读。关闭阅读面板后回到原来的诊断模式。
 
 - **Code Reasoning** 默认打开。先读整句的含义，再看各部分。比如 `rw [eq] at known` 会分别解释改写、方向和位置。点一段讲解可选中对应代码。光标停稳后，本机 Lean 会尽量补充类型、前后目标和变化的条件。
-- **Lean Kernel** 在每个识别到的外层证明首行末尾显示一盏 💡。按住 **⌘**（Windows / Linux 用 **Ctrl**）点击灯泡，查看整篇证明如何交给内核检查。也可直接切换顶部标题。移动光标看内部步骤，嵌套证明和分支共用这一盏灯。
+- **Lean Kernel** 在每个识别到的外层证明首行末尾显示一盏 💡。按住 **⌘**（Windows / Linux 用 **Ctrl**）点击灯泡，查看整篇证明如何交给内核检查。也可直接单击面板顶部的 **💡 Lean Kernel** 查看光标所在的证明，关闭编辑器内嵌提示时同样可用。移动光标看内部步骤，嵌套证明和分支共用这一盏灯。
 - **Loogle Search** 打开光标处的引理推荐。初学者模式中也可从侧栏点「查引理」进入。
 
 讲解在本机生成。自定义语法和复杂组合可能只能解释一部分。无法读取 Lean 状态时只显示写法说明。
@@ -76,6 +78,12 @@ example (a : Nat) : a + 0 = a := by
 
 ![Debug 检查与应用修改](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Debug%E7%A4%BA%E4%BE%8B.png)
 
+### 红线标在下一行时
+
+如果一行只写了 `apply`，下一行是 `apply inf_le_right`，Lean 可能把第二个 `apply` 当成引理名。在目标为 `x ⊓ y ≤ y ⊓ x` 的例子中，Coach 会尝试把上一行补成 `apply le_inf`。只有整条证明通过 Lean 复查后才提供一键修改，保留下一行和原有注释。
+
+[查看 Debug 修复示例](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Debug-apply.png) · [查看初学者面板和灯泡入口](https://raw.githubusercontent.com/James-chenyuhang987/lean-coach/main/docs/Kernel-light.png)
+
 ## 查引理和看目标
 
 - 在侧栏或命令面板选择 **查引理**，输入「加法交换律」、`square nonnegative` 或引理名。中英文都能搜索内置常用条目。没有打开诊断时可查用途，具体类型以项目为准。
@@ -110,7 +118,7 @@ example (a : Nat) : a + 0 = a := by
 
 **错题复习** 优先展示到期的高频错因，次数相同时优先未确认修复的项目。作答后可以主动安排下次复习，间隔依次为 1、3、7、14 天。选「明天再练」可重新开始。再次遇到同类错误会重新排入。复习安排随对应记录过期或删除，暂停学习记忆后停止安排。
 
-题库中的 52 道练习在发布前由 Lean 检查。作答在面板内完成，不保存答案，不计入真实诊断或修复次数。
+题库中的 53 道练习在发布前由 Lean 检查。作答在面板内完成，不保存答案，不计入真实诊断或修复次数。
 
 当前工作区默认记录学习记忆。统计范围为近 30 天内最新 300 条，只保存错误分类（含细分情形）、指令类别、时间、修复状态、复习日期与阶段和去重标识。可暂停、忘记或清空。评估日志单独管理，可通过 leanCoach.logging.enabled 关闭。
 

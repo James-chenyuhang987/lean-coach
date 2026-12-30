@@ -21,6 +21,7 @@ export interface LeanSnapshot {
 export interface AnalysisSnapshot extends LeanSnapshot {
   uri: string; projectRoot: string; documentVersion: number; source: string;
   position: Position; diagnostic: Diagnostic; environmentFingerprint: string;
+  relatedDiagnostic?: Diagnostic;
 }
 export interface ErrorSignature {
   id: string; family: ErrorFamily; error_kind: string; tactic: string;

@@ -9,6 +9,7 @@ afterEach(() => setLanguage('zh-CN'));
 // available IDs from the HTML so a markup/script mismatch fails at startup.
 class Element {
   textContent = '';
+  title = '';
   hidden = false;
   children: Element[] = [];
   attributes = new Map<string, string>();
@@ -94,6 +95,28 @@ it('follows the proof bulb, retains the view between reads and separates local t
   expect(postMessage).toHaveBeenLastCalledWith({type:'search',open:true});
   for (const id of ['switchMode','language']) el(id).emit('click');
   expect(postMessage.mock.calls.slice(-2)).toEqual([[{type:'mode'}],[{type:'language'}]]);
+});
+
+it.each(['zh-CN','en'] as const)('opens the current proof with the panel bulb without inlay hints or a new host request in %s', lang => {
+  setLanguage(lang);
+  const html=readingHtml('test');
+  expect(html).toMatch(/id="tab-origin"[^>]*>[\s\S]*?💡<\/span>Lean Kernel/);
+  const {el,read,postMessage,state}=panel();
+  const light=el('tab-origin');
+  const tip=light.title;
+  expect(tip).toContain(lang==='en'?'cursor':'光标');
+  read({id:'1',kernel:['example · 74–82']});
+  expect(light.title).toContain('74–82');
+  light.emit('click',{detail:1});
+  expect(state()).toEqual({view:'origin'});
+  expect(el('origin').hidden).toBe(false);
+  expect(el('kernel').children[0].textContent).toBe('example · 74–82');
+  read({id:'2',kernel:['other · 85–105']});
+  expect(light.title).toContain('85–105');
+  read({id:'3'});
+  expect(light.title).toBe(tip);
+  expect(el('noKernel').hidden).toBe(false);
+  expect(postMessage.mock.calls).toEqual([[{type:'ready',search:false}]]);
 });
 
 it('moves the ruler with arrow keys and dragging and restores its prior position on cancel', () => {

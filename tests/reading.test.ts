@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { setLanguage } from '../src/i18n';
 import { readingAt } from '../src/core/reading';
 import { readingLayout } from '../src/core/readingLayout';
 import type { LeanSnapshot } from '../src/core/types';
@@ -69,4 +70,33 @@ it('does not present errors, placeholders or missing snapshots as completed proo
   }
   expect(view('  rfl',0,2).facts).toEqual([]);
   expect(view('example : True := by trivial\n\n#check Nat',2,0).kernel).toEqual([]);
+});
+
+it.each(['apply inf_le_right','exact h'])('explains both lines of an incomplete apply followed by %s only when Lean joined them', next=>{
+  const first='apply -- apply inf_le_left';
+  const source=['example : x ⊓ y = y ⊓ x := by','  apply le_antisymm','  '+first,'  '+next].join('\r\n');
+  const range={start:{line:2,character:2},end:{line:3,character:next.length+2}};
+  const step={tactic:first+'\n  '+next,tacticRange:range,goals:[goal('x ⊓ y ≤ y ⊓ x')],facts:{readingError:true}};
+  for (const line of [2,3]) {
+    const result=view(source,line,3,step);
+    expect(result.summary).toContain('第 3 行的 apply');
+    expect(result.summary).toContain('下一行的 '+next.split(' ')[0]);
+    expect(result.parts.map(p=>p.code)).toEqual(['apply',next]);
+    expect(result.activePart).toBe(line-2);
+    expect(result.ranges).toEqual([
+      {start:range.start,end:{line:2,character:7}},
+      {start:{line:3,character:2},end:range.end}
+    ]);
+    expect(result.facts).toEqual(['这一步之前　⊢ x ⊓ y ≤ y ⊓ x']);
+    expect(result.kernel[0]).toContain('1–4');
+  }
+  for (const other of [undefined,{...step,facts:{}},{...step,tacticRange:undefined},{...step,tactic:'apply\n  inf_le_right'}]) {
+    expect(view(source,3,3,other).summary).not.toContain('读成了一步');
+  }
+  setLanguage('en');
+  try {
+    const english=view(source,3,3,step);
+    expect(english.summary).toContain('apply on line 3');
+    expect(english.parts[1].text).toContain('previous line');
+  } finally { setLanguage('zh-CN'); }
 });

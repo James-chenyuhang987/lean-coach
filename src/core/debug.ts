@@ -3,6 +3,7 @@ import type { AnalysisSnapshot, Diagnosis, HintViewModel } from './types';
 import { guidance, milIssue, type MilIssue } from './mil';
 import { diagnoses, variants } from './english';
 import { english, t } from '../i18n';
+import { incompleteApply, completionId } from './incompleteApply';
 
 function labels(index: 0 | 1) {
   return Object.fromEntries(Object.entries(guidance).map(([id, texts]) => [id, texts[index]])) as Record<MilIssue,string>;
@@ -13,7 +14,8 @@ export const errors = {
   direction: '改写方向相反', side: '运算两侧不匹配', pattern: '改写找不到对应项',
   equality: '改写依据不成立', premise: '缺少参数或前提', converse: '推理方向相反',
   mismatch: '类型不匹配', pending: '还有目标', simplify: '简化未完成', induction: '归纳卡住',
-  algebra: '代数运算未完成', name: '找不到名称', syntax: '语法错误', other: '其他报错'
+  algebra: '代数运算未完成', name: '找不到名称', syntax: '语法错误', other: '其他报错',
+  incompleteApply: 'apply 后缺少引理'
 };
 export type Issue = keyof typeof errors;
 export const topics = ['exact','apply','rw','intro','simp','induction','其他'] as const;
@@ -37,6 +39,7 @@ export interface DebugInfo {
 }
 
 export function classifyIssue(s: AnalysisSnapshot, d?: Diagnosis): Issue {
+  if (incompleteApply(s)) return 'incompleteApply';
   const rule = d?.rule?.id;
   if (d?.inputIssue === 'rewrite_non_equality') return 'equality';
   if (d?.inputIssue === 'implication_converse') return 'converse';
@@ -99,6 +102,7 @@ function describe(s: AnalysisSnapshot, d: Diagnosis | undefined, prefs:Preferenc
   const actual = typeof f.subjectType === 'string' ? f.subjectType : undefined;
   const copy: Record<Issue,string> = {
     ...explanations,
+    incompleteApply:'apply 后面需要一个引理。Lean 把下一行的第一个词当成了引理名，所以红线标在下一行。',
     side:'规则和式子的左右位置对不上。检查零、单位元或括号在哪一侧。',
     pattern: '这条规则找不到能直接替换的部分。检查括号、参数和改写位置。',
     direction: '你写的方向找不到对应项。加上或去掉 ←，让等式反过来用。',
@@ -135,6 +139,15 @@ function describe(s: AnalysisSnapshot, d: Diagnosis | undefined, prefs:Preferenc
   }
   const technical = (!english() && d?.rule?.diagnosis) || s.diagnostic.message.split('\n')[0];
   const info: DebugInfo = { issue, variant, coaching, title:issueLabel({issue,variant}), why: prefs.plain ? copy[issue] : technical || copy[issue], prefs, recall };
+  if (issue === 'incompleteApply' && s.tacticRange) {
+    const line = s.tacticRange.start.line + 1;
+    const word = s.diagnostic.message.match(/`([^`]+)`/)?.[1];
+    info.title = t(`第 ${line} 行的 apply 缺少引理`, `Missing lemma after apply on line ${line}`);
+    info.why = t(`Lean 把第 ${line+1} 行的 ${word} 当成了上一行要用的引理名，所以在这里标红。请补全第 ${line} 行，保留下一行。`,
+      `Lean read ${word} on line ${line+1} as the lemma name for the previous apply. Complete line ${line} and keep the next line.`);
+    if (s.relatedDiagnostic) info.why += t(`第 ${s.relatedDiagnostic.range.start.line+1} 行的报错也会一起消失。`,
+      ` This also clears the error on line ${s.relatedDiagnostic.range.start.line+1}.`);
+  }
   if (f.stateSelection === 'after-unsolved' && goal) {
     info.title = t('继续证明剩余目标','Continue with the remaining goals');
     if (prefs.plain && issue !== 'pending') info.why = t('保留上一步。','Keep the previous step. ') + info.why;
@@ -146,6 +159,7 @@ function describe(s: AnalysisSnapshot, d: Diagnosis | undefined, prefs:Preferenc
 
 export function rankedRepairs(checks: HintViewModel['checks']) {
   return (checks ?? []).filter(c => c.status === 'accepted' && (c.closed || (c.changed && c.remainingGoals.length))
+    && (c.candidate !== completionId || c.declarationPassed === true)
     && !c.code.includes('fail_if_success') && !/\b(sorry|admit)\b/.test(c.code))
     .sort((a,b) => {
       if (a.closed !== b.closed) return Number(b.closed)-Number(a.closed);

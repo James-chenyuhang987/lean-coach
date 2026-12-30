@@ -23,6 +23,7 @@ export class ReadingPanel implements vscode.Disposable {
   private panel: vscode.WebviewPanel;
   private loogle:LoogleSession;
   private subscriptions: vscode.Disposable[] = [];
+  private hints = new vscode.EventEmitter<void>();
   private documents = new WeakMap<vscode.TextDocument,ReturnType<typeof parse>>();
   private editor?: vscode.TextEditor;
   private selection?: {doc:vscode.TextDocument;version:number;id:string;ranges:(Range|undefined)[]};
@@ -41,7 +42,7 @@ export class ReadingPanel implements vscode.Disposable {
       {enableScripts:true,localResourceRoots:[],retainContextWhenHidden:true});
     this.panel.iconPath = vscode.Uri.joinPath(context.extensionUri,'assets','icon.png');
     this.loogle=new LoogleSession(board=>{void this.panel.webview.postMessage(board);},code=>vscode.env.clipboard.writeText(code));
-    const hints = new vscode.EventEmitter<void>();
+    const hints = this.hints;
     this.subscriptions.push(hints,
       vscode.languages.registerInlayHintsProvider(['lean4','lean'].map(language=>({language,scheme:'file'})),{
         onDidChangeInlayHints:hints.event,
@@ -49,9 +50,11 @@ export class ReadingPanel implements vscode.Disposable {
           const end=doc.lineAt(proof.line).range.end;
           if(!range.contains(end)) return [];
           const label=new vscode.InlayHintLabelPart('💡');
-          label.tooltip=t('Lean Kernel · 查看整篇证明','Lean Kernel · Explore this proof');
-          label.command={title:label.tooltip,command:'leanCoach.readProof',arguments:[doc.uri.toString(),doc.version,proof.line]};
-          const hint=new vscode.InlayHint(end,[label]); hint.paddingLeft=true;
+          const title=t('Lean Kernel · 查看整篇证明','Lean Kernel · Explore this proof');
+          label.tooltip=title+'\n'+t('按住 ⌘ 或 Ctrl 点击，也可以直接点初学者面板的 💡 Lean Kernel。','Cmd/Ctrl + click, or select 💡 Lean Kernel in the Beginner panel.');
+          label.command={title,command:'leanCoach.readProof',arguments:[doc.uri.toString(),doc.version,proof.line]};
+          const hint=new vscode.InlayHint(end,[label]);
+          hint.paddingLeft=hint.paddingRight=true;
           return [hint];
         })
       }),
@@ -121,6 +124,7 @@ export class ReadingPanel implements vscode.Disposable {
   search(){this.nextView='search';this.reveal();}
   refreshLanguage(){
     this.ready=false;
+    this.hints.fire();
     this.loogle.open(false);
     this.panel.title=title();
     this.panel.webview.html=readingHtml(randomBytes(18).toString('base64'));

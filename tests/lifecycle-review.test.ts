@@ -8,6 +8,7 @@ import { transformSync } from 'esbuild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as sourceHelpers from '../src/lean/source';
 import * as debug from '../src/core/debug';
+import * as applyHelpers from '../src/core/incompleteApply';
 import * as lessons from '../src/core/lesson';
 import * as sessionHelpers from '../src/core/session';
 import * as diagnosticHints from '../src/core/diagnostic-hints';
@@ -111,6 +112,7 @@ async function host() {
     './core/rules': { loadRules: async () => [], classify: () => unknownError ? undefined : signature, diagnose: () => ({ signature,
       ...(inputIssue ? { inputIssue: 'rewrite_non_equality' } : { rule: { ...rule, id: diagnosisRule } }), evidence: [], facts: {} }) },
     './core/mil': { debugCandidates: () => [] }, './core/session': sessionHelpers,
+    './core/incompleteApply': applyHelpers,
     './core/logger': { LocalLogger: class { file = '/unused'; async append(value: unknown) { logs.push(value); } async clear() {} } },
     './core/hints': { clearHintValidationCache() {}, composeHint: async (_s: unknown, _d: unknown, layer: number, _p: unknown, signal: AbortSignal): Promise<HintViewModel> => {
       if (holdLayer) await new Promise<never>((_resolve, reject) => {

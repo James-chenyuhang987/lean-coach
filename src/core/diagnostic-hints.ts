@@ -1,4 +1,6 @@
 import { guidance, milIssue } from './mil';
+import { incompleteApply } from './incompleteApply';
+import { t } from '../i18n';
 import type { AnalysisSnapshot, HintContent, HintViewModel } from './types';
 
 /** Turn an actual Lean diagnostic into observations and an action the student can check. */
@@ -9,6 +11,11 @@ export function diagnosticHint(snapshot: AnalysisSnapshot | undefined, diagnosti
   const box = goal ? { usage: 'goal' as const, inputs: [], target: local?.type ?? goal.type,
     targetLabel: local ? `正在改写的假设 ${local.name}` : undefined, output: '', assigned: {} } : undefined;
   const level = layer - 1;
+  if (snapshot && incompleteApply(snapshot)) {
+    return { sessionId:'', status:'hint', layer, canAdvance:false, box, originalDiagnostic:diagnostic, guidanceSource:'lean-diagnostic',
+      title:t('apply 后缺少引理','Missing lemma after apply'),
+      text:t('上一行的 apply 没写完，Lean 把下一步当作了参数。','Lean read the next tactic as an argument to the incomplete apply.') };
+  }
   const steps = (title: string, text: string, why: string, verification: string, questions: string[], actions: string[]): HintContent =>
     ({ title, text, why, verification, question: questions[level], nextStep: actions[level] });
   let hint: HintContent | undefined;

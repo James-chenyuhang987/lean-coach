@@ -15,6 +15,8 @@ function meaning(code:string) {
   }
   if (code === 'rfl') return t('两边按定义计算后相同。','Both sides reduce to the same term.');
   if (code === 'assumption') return t('已有条件能直接证明目标。','A local hypothesis proves the goal.');
+  if (code === 'apply le_inf') return t('le_inf 把右边的 ⊓ 拆开，后面的步骤分别证明两个不等式。','le_inf splits the meet on the right. The following steps prove the two inequalities.');
+  if (code === 'apply sup_le') return t('sup_le 把左边的 ⊔ 拆开，后面的步骤分别证明两个不等式。','sup_le splits the join on the left. The following steps prove the two inequalities.');
   if (code === 'left; assumption' || code === 'right; assumption')
     return english() ? 'Choose the '+(code.startsWith('left')?'left':'right')+' branch and use a local hypothesis.' : '选择'+(code.startsWith('left')?'左':'右')+'边，再用已有条件证明。';
   if (code === 'constructor <;> assumption') return t('拆开目标，每部分都能用已有条件证明。','Split the goal and use the hypotheses for each part.');
@@ -47,10 +49,11 @@ export function renderInspection(view: HintViewModel): string {
     const folded = info?.prefs.reveal === false;
     // Only a replacement is a deletion. In a continuation, keep the preceding line intact.
     const replace = !!(repair && view.currentTactic && !followup && !repair.block && !folded);
-    const current = view.currentTactic ? `<pre class="${replace ? 'removed' : 'original'}" aria-label="${followup ? t('已执行','Already applied') : t('原写法','Original')}"><code>${esc(view.currentTactic)}</code></pre>` : '';
+    const original = info?.issue === 'incompleteApply' ? 'apply' : view.currentTactic;
+    const current = original ? `<pre class="${replace ? 'removed' : 'original'}" aria-label="${followup ? t('已执行','Already applied') : t('原写法','Original')}"><code>${esc(original)}</code></pre>` : '';
     const description = repair?.closed ? meaning(repair.code) : '';
     const canApply = view.canApply && view.trialVersion !== undefined;
-    const flow = repair && info?.prefs.visual && view.beforeGoals?.length && !repair.block
+    const flow = repair && info?.prefs.visual && view.beforeGoals?.length && !repair.block && !repair.declarationPassed
       ? goalFlow({before:view.beforeGoals,after:repair.remainingGoals},repair.code) : '';
     const suggestion = repair ? `<section class="repair">
       ${followup ? `<p>${t('保留上一步，在下一行继续','Keep the previous step and continue on the next line.')}</p>` : ''}
@@ -59,7 +62,7 @@ export function renderInspection(view: HintViewModel): string {
       ${repair.remainingGoals.length ? `<p>${t('还剩 '+repair.remainingGoals.length+' 个目标，先证明　',count(repair.remainingGoals.length,'goal')+' left. Prove ')}<code>${esc(repair.remainingGoals[0].type)}</code></p>` : ''}
       <div class="apply-row">
         ${canApply ? `<button id="applyRepair">${t('应用修改','Apply fix')}</button>` : ''}
-        <span class="verified">${icon('check')}${repair.closed ? t('Lean 已验证，能完成当前目标','Lean checked · Goal closed') : t('这一步可执行，还需继续证明','Step accepted · Goals remain')}</span>
+        <span class="verified">${icon('check')}${repair.declarationPassed ? t('Lean 已验证整条证明','Lean checked · Entire proof verified') : repair.closed ? t('Lean 已验证，能完成当前目标','Lean checked · Goal closed') : t('这一步可执行，还需继续证明','Step accepted · Goals remain')}</span>
       </div>
       ${canApply ? '' : `<p class="muted">${repair.block ? t('需要替换整个归纳段，请在编辑器核对。','Check the entire induction block in the editor before replacing it.') : t('请在编辑器中核对并修改。','Review and edit this step in the editor.')}</p>`}
       ${folded ? flow + compare : ''}
@@ -89,7 +92,7 @@ export function renderInspection(view: HintViewModel): string {
   const failures=checks.filter(c=>c.status==='timeout'||c.status==='error');
   const row = (c: typeof checks[number]) => {
     const result = c.status === 'accepted'
-      ? c.closed ? t('当前目标已关闭','Goal closed') : c.changed ? t('目标或条件有变化','Goal or hypotheses changed') : t('没有进展','No progress')
+      ? c.declarationPassed ? t('整条证明通过','Entire proof verified') : c.closed ? t('当前目标已关闭','Goal closed') : c.changed ? t('目标或条件有变化','Goal or hypotheses changed') : t('没有进展','No progress')
       : { timeout: t('超时','Timed out'), error: t('检查失败','Check failed'), rejected: t('未通过','Rejected') }[c.status];
     return `<section class="bench"><p class="muted">${c.block ? t('整段替换 · ','Block replacement · ') : ''}${result} · ${c.durationMs} ms${c.durationMs===slowest && slowest>0?t(' · 最慢',' · Slowest'):''}</p>
       <meter min="0" max="${Math.max(1,slowest)}" value="${c.durationMs}" aria-label="${t('相对检查耗时','Relative check time')}"></meter>
@@ -98,6 +101,7 @@ export function renderInspection(view: HintViewModel): string {
       ${c.message && c.status !== 'accepted' ? `<details><summary>${t('实验报错','Check error')}</summary><pre>${esc(c.message)}</pre></details>` : ''}</section>`;
   };
   return `<div class="task"><h2>${t('Lean 实验记录','Lean checks')}</h2>
+    ${view.debug?.issue === 'incompleteApply' ? `<p>${esc(view.debug.why)}</p>` : ''}
     ${view.currentTactic ? `<code>${esc(view.currentTactic)}</code>` : ''}
     <p>${t(`${checks.length} 次检查 · ${progress.length} 次有进展`,`${count(checks.length,'check')} · ${progress.length} made progress`)}</p>
     ${checks.length ? `<p>${t(`候选累计 ${total} ms · 超时或异常 ${failures.length} 次`,`Total ${total} ms · ${failures.length} timeouts or errors`)}</p>
