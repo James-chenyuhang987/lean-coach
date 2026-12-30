@@ -33,22 +33,27 @@ export function hintCode(source: string): string {
 }
 
 /** Keep imports first. Added lines are mapped back before any UI sees a location. */
-export function injectHelper(source: string): { text: string; insertionLine: number; toVirtual(p: Position): Position; toOriginal(p: Position): Position } {
+export function injectHelper(source: string): { text: string; insertionLine: number; headerPrefix: string; toVirtual(p: Position): Position; toOriginal(p: Position): Position } {
   const masked = maskSource(source); const lines = masked.split('\n');
   let insertionLine = 0;
+  let headerPrefix = source;
   // Lean imports occur in the module header; line continuation is uncommon but supported.
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
     if (/^(?:prelude|module)$/.test(line)) { insertionLine = i + 1; continue; }
     if (/^(?:(?:public|private|meta)\s+)*import\s/.test(line)) { insertionLine = i + 1; continue; }
+    // Lean 4.8 only reuses the header if the first difference is strictly
+    // past its end, including whitespace and the first character after it.
+    const first = offsetAt(source, { line: i, character: lines[i].search(/\S/) });
+    headerPrefix = source.slice(0, first + (source.codePointAt(first)! > 0xffff ? 2 : 1));
     break;
   }
   const originalLines = source.split('\n');
   // Inserting before the first command avoids changing an open namespace/section.
   originalLines.splice(insertionLine, 0, 'import LeanCoachTools');
   return {
-    text: originalLines.join('\n'), insertionLine,
+    text: originalLines.join('\n'), insertionLine, headerPrefix,
     toVirtual: p => ({ line: p.line >= insertionLine ? p.line + 1 : p.line, character: p.character }),
     toOriginal: p => ({ line: p.line > insertionLine ? p.line - 1 : p.line, character: p.character })
   };

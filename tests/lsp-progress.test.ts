@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { LeanServer } from '../src/lean/lsp';
+import { ExperimentRunner } from '../src/lean/runner';
+import { testSettings } from '../scripts/config';
 
 const uri = 'file:///Example.lean';
 
@@ -65,4 +67,20 @@ it('requests diagnostics immediately on other toolchains', async () => {
   await server.change(uri, '', 2);
   expect(connection.onNotification).not.toHaveBeenCalled();
   expect(connection.sendRequest).toHaveBeenCalledOnce();
+});
+
+it.each(['4.8.0', '4.30.0'])('reopens the virtual document only for affected header edits on %s', async version => {
+  const runner = new ExperimentRunner('/project', '/extension', '/cache', testSettings);
+  const server = { open: vi.fn().mockResolvedValue([]), change: vi.fn().mockResolvedValue([]), closeDocument: vi.fn() };
+  Object.assign(runner, { server, version });
+  const first = 'import Init\n/- 注释 -/ example : True := by trivial';
+  const second = first.replace('trivial', 'exact True.intro');
+  const third = second.replace('example', 'theorem demo');
+  for (const source of [first, second, third, third.replace('import Init', 'import Lean')]) {
+    await runner.diagnostics(uri, source);
+  }
+  const legacy = version === '4.8.0';
+  expect(server.open.mock.calls.map(args => args[2])).toEqual(legacy ? [1, 3, 4] : [1]);
+  expect(server.change.mock.calls.map(args => args[2])).toEqual(legacy ? [2] : [2, 3, 4]);
+  expect(server.closeDocument).toHaveBeenCalledTimes(legacy ? 2 : 0);
 });

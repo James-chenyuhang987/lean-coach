@@ -64,10 +64,14 @@ export class ExperimentRunner implements ExperimentPort {
     // Preserve the source library's directory so Lake applies its module options.
     const uri = pathToFileURL(path.join(parent, `__LeanCoach_${hash(originalUri).slice(0, 16)}.lean`)).href;
     if (this.document?.uri === uri && this.document.text === mapping.text) return this.document;
-    let diagnostics: Diagnostic[]; let version = 1;
+    const previous = this.document?.uri === uri ? this.document : undefined;
+    const version = (previous?.version ?? 0) + 1;
+    // A header edit makes Lean 4.8 replace the worker without forwarding
+    // pending diagnostics requests. Reopen only our virtual file first.
+    const reopen = this.version === '4.8.0' && previous?.mapping.headerPrefix !== mapping.headerPrefix;
+    let diagnostics: Diagnostic[];
     try {
-      if (this.document?.uri === uri) {
-        version = this.document.version + 1;
+      if (previous && !reopen) {
         diagnostics = await this.server!.change(uri, mapping.text, version, signal, timeout);
       } else {
         if (this.document) await this.server!.closeDocument(this.document.uri);
