@@ -20,8 +20,10 @@ export async function run(): Promise<void> {
   // The test host always has its own temporary user-data directory.
   await vscode.commands.executeCommand('leanCoach.language','zh-CN');
   const commands = await vscode.commands.getCommands();
-  for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.search','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError'])
+  for (const id of ['leanCoach.home.focus','leanCoach.open','leanCoach.search','leanCoach.history','leanCoach.inspectCursor','leanCoach.inspectError',
+    'leanCoach.configureAutoUpdate','leanCoach.checkForUpdates'])
     assert(commands.includes(id),id);
+  assert.equal(vscode.workspace.getConfiguration('leanCoach').get('autoUpdate'), 'vscode');
   assert.equal(api.getView(),undefined,'Opening navigation alone must not analyze or modify the document');
   console.log('PASS Lean Coach sidebar and editor command open without running a diagnosis');
   await waitFor(() => vscode.languages.getDiagnostics(document.uri).some(d => d.severity === vscode.DiagnosticSeverity.Error), 'official Lean diagnostics for inline actions');

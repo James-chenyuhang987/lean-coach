@@ -18,5 +18,10 @@
   "leanCoach.maxCandidates": "一次分析允许的候选实验数。",
   "leanCoach.logging.enabled": "仅在本机记录提示层数、耗时和结果，不记录源码。",
   "language.auto": "跟随 VS Code 显示语言",
-  "language.description": "面板、诊断和 AI 解释的显示语言。命令面板标题跟随 VS Code。"
+  "language.description": "面板、诊断和 AI 解释的显示语言。命令面板标题跟随 VS Code。",
+  "leanCoach.configureAutoUpdate": "Lean Coach：管理自动更新",
+  "leanCoach.checkForUpdates": "Lean Coach：检查更新",
+  "autoUpdate.description": "选择本机 Lean Coach 的更新方式。安装完成后会提示重载窗口，不会自动中断证明。",
+  "autoUpdate.vscode": "跟随 VS Code 的扩展自动更新设置。",
+  "autoUpdate.hourly": "额外每小时检查并通过 VS Code 安装商店正式版。仅适用于本机标准版，也适用于手动安装的标准 VSIX。"
 }

@@ -2,7 +2,7 @@
   "name": "lean-coach",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publisher": "james-chenyuhang987",
   "license": "MIT",
   "engines": {
@@ -66,6 +66,14 @@
       {
         "command": "leanCoach.settings",
         "title": "%leanCoach.settings%"
+      },
+      {
+        "command": "leanCoach.configureAutoUpdate",
+        "title": "%leanCoach.configureAutoUpdate%"
+      },
+      {
+        "command": "leanCoach.checkForUpdates",
+        "title": "%leanCoach.checkForUpdates%"
       },
       {
         "command": "leanCoach.cancel",
@@ -146,6 +154,20 @@
           "type": "boolean",
           "default": true,
           "description": "%leanCoach.logging.enabled%"
+        },
+        "leanCoach.autoUpdate": {
+          "type": "string",
+          "enum": [
+            "vscode",
+            "hourly"
+          ],
+          "default": "vscode",
+          "scope": "application",
+          "enumDescriptions": [
+            "%autoUpdate.vscode%",
+            "%autoUpdate.hourly%"
+          ],
+          "description": "%autoUpdate.description%"
         }
       }
     },

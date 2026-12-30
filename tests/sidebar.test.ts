@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { defaults, month, type Memory } from '../src/core/debug';
 import { memoryHtml } from '../src/ui/memory';
 import { Sidebar } from '../src/ui/sidebar';
+import { setLanguage } from '../src/i18n';
 import manifest from '../package.json';
 
 const mock = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const mock = vi.hoisted(() => ({
 vi.mock('vscode', () => {
   const event = () => ({dispose() {}});
   return {
+    ExtensionMode: {Production:1,Test:3},
     EventEmitter: class { event=event; fire() {} },
     TreeItem: class { constructor(public label: string) {} },
     ThemeIcon: class {}, TreeItemCollapsibleState:{Collapsed:1,Expanded:2},
@@ -30,7 +32,7 @@ vi.mock('vscode', () => {
 function setup() {
   const memory:Memory={prefs:{...defaults},rows:[]};
   const review=vi.fn();
-  const side=new Sidebar({subscriptions:[]} as unknown as import('vscode').ExtensionContext,
+  const side=new Sidebar({subscriptions:[],extensionMode:3,extension:{packageJSON:manifest}} as unknown as import('vscode').ExtensionContext,
     {mode:()=>'engineer',explain:vi.fn(),memory,review});
   return {side,memory,review};
 }
@@ -42,7 +44,14 @@ it('exposes navigation even without an active file, including both kinds of sett
   expect(items[2].command?.arguments).toEqual(['beginner']);
   expect(items[1].description).toBe('当前');
   expect(items[0].command?.arguments).toEqual(['debug']);
-  expect(side.getChildren(items[6]).map(c=>c.command?.command)).toEqual(['leanCoach.settings','leanCoach.language','workbench.action.openSettings']);
+  const settings = side.getChildren(items[6]);
+  expect(settings.map(c=>c.command?.command)).toEqual(['leanCoach.settings','leanCoach.language','leanCoach.configureAutoUpdate','leanCoach.checkForUpdates','workbench.action.openSettings']);
+  expect(settings[2].label).toBe('自动更新');
+  expect(settings[3]).toMatchObject({label:'检查更新',description:'v'+manifest.version});
+  try {
+    setLanguage('en');
+    expect(side.getChildren(items[6]).slice(2,4).map(item=>item.label)).toEqual(['Auto Update','Check for Updates']);
+  } finally { setLanguage('zh-CN'); }
   await mock.commands.get('leanCoach.open')!();
   expect(mock.run).toHaveBeenCalledWith(manifest.contributes.views.leanCoach[0].id+'.focus');
   expect(manifest.contributes.menus['editor/title'][0].command).toBe('leanCoach.open');

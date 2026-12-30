@@ -18,5 +18,10 @@
   "leanCoach.maxCandidates": "Maximum number of candidates to check per analysis.",
   "leanCoach.logging.enabled": "Keep local logs of hint levels, elapsed time and results. Source code is excluded.",
   "language.auto": "Match the VS Code display language",
-  "language.description": "Language for Coach panels, diagnoses and AI explanations. Command Palette titles follow VS Code."
+  "language.description": "Language for Coach panels, diagnoses and AI explanations. Command Palette titles follow VS Code.",
+  "leanCoach.configureAutoUpdate": "Lean Coach: Manage Auto Update",
+  "leanCoach.checkForUpdates": "Lean Coach: Check for Updates",
+  "autoUpdate.description": "Choose how to update Lean Coach locally. Reload when prompted to start using an installed update.",
+  "autoUpdate.vscode": "Use the VS Code extension auto-update settings.",
+  "autoUpdate.hourly": "Also check hourly and install stable Marketplace updates through VS Code. For local standard builds, including manually installed VSIX packages."
 }

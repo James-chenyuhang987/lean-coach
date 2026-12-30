@@ -2,6 +2,8 @@ import { t, locale } from '../i18n';
 import * as vscode from 'vscode';
 import path from 'node:path';
 import { inspectTitle, registerInlineErrors } from './inline';
+import { CoachUpdates } from './updates';
+import { coachId } from '../core/updates';
 import type { CoachMode } from '../core/types';
 import { issueLabel, topicLabel, recent, type Entry, type Memory } from '../core/debug';
 
@@ -30,11 +32,13 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
   private editor?: vscode.TextEditor;
   private readonly view: vscode.TreeView<vscode.TreeItem>;
   private readonly refreshIcons: () => void;
+  private readonly updates: CoachUpdates;
 
   constructor(context: vscode.ExtensionContext, private readonly actions: SidebarActions) {
     this.refreshIcons = registerInlineErrors(context);
     this.editor = vscode.window.activeTextEditor;
     this.view = vscode.window.createTreeView('leanCoach.home', {treeDataProvider: this});
+    this.updates = new CoachUpdates(context, () => this.refresh());
     context.subscriptions.push(this.view, this.changed,
       vscode.commands.registerCommand('leanCoach.open', (uri?: vscode.Uri) => this.open(uri)),
       vscode.commands.registerCommand('leanCoach.history', () => this.history()),
@@ -95,11 +99,25 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
   getTreeItem(item: vscode.TreeItem) { return item; }
 
   getChildren(parent?: vscode.TreeItem): vscode.TreeItem[] {
-    if (parent?.id === 'settings') return [
-      row('ai',t('AI 解释与模型','AI explanations and model'),'sparkle','leanCoach.settings'),
-      row('language',t('切换语言 · English','Language · 简体中文'),'globe','leanCoach.language'),
-      row('options',t('插件设置','Extension settings'),'sliders','workbench.action.openSettings','@ext:james-chenyuhang987.lean-coach')
-    ];
+    const updates = this.updates;
+    if (parent?.id === 'settings') {
+      const auto = row('autoUpdate',t('自动更新','Auto Update'),'sync','leanCoach.configureAutoUpdate');
+      auto.description = updates.local && updates.hourly
+        ? (updates.paused ? t('已暂停','Paused') : t('每小时','Hourly')) : t('跟随 VS Code','VS Code');
+      auto.tooltip = t('选择更新方式，或在扩展页管理 VS Code 自动更新。','Choose an update schedule or open the native Auto Update setting.');
+      const title = updates.ready ? t(`重载以启用 v${updates.ready}`,`Reload for v${updates.ready}`)
+        : updates.busy === 'installing' ? t('正在安装更新…','Installing update…')
+        : updates.busy ? t('正在检查更新…','Checking for updates…') : t('检查更新','Check for Updates');
+      const check = row('updates',title,updates.ready ? 'refresh' : 'cloud-download','leanCoach.checkForUpdates');
+      check.description = 'v' + updates.version;
+      check.tooltip = t(`当前窗口正在运行 Lean Coach v${updates.version}`,`Running Lean Coach v${updates.version} in this window`);
+      return [
+        row('ai',t('AI 解释与模型','AI explanations and model'),'sparkle','leanCoach.settings'),
+        row('language',t('切换语言 · English','Language · 简体中文'),'globe','leanCoach.language'),
+        auto, check,
+        row('options',t('插件设置','Extension settings'),'settings','workbench.action.openSettings','@ext:' + coachId)
+      ];
+    }
     const editor = this.source();
     const diagnostics = editor ? this.diagnostics(editor) : [];
     if (parent?.id === 'file') {
@@ -128,6 +146,7 @@ export class Sidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
     const count = recent(this.actions.memory.rows).length;
     history.description = this.actions.memory.prefs.enabled ? (count ? t('近 30 天 · ','Past 30 days · ') + count : '') : t('记录已暂停','Recording paused');
     const settings = row('settings',t('设置','Settings'),'settings-gear');
+    if (updates.ready) settings.description = t(`v${updates.ready} 待重载`,`v${updates.ready} ready to reload`);
     settings.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
     const file = editor ? row('file',t('当前文件','Current file'),'file-code') : row('choose',t('打开 Lean 文件','Open a Lean file'),'folder-opened','workbench.action.quickOpen','.lean');
     if (editor) {
